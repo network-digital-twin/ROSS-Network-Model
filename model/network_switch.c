@@ -316,9 +316,6 @@ void handle_arrive_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *
             if(ts == 0) { // Fix calculation precision problem
                 ts += MIN_TIME_PRECISION;
             }
-            if(ts <= 0 ) {
-                printf("%f, %f\n", token_bucket_next_available_time(shaper, next_pkt_size), ts);
-            }
             assert(ts >0);
 
             tw_event *e = tw_event_new(self,ts,lp);
@@ -326,8 +323,8 @@ void handle_arrive_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *
             out_msg->type = SEND;
             out_msg->port_id = out_port;
             tw_event_send(e);
-#ifdef DEBUG
 
+#ifdef DEBUG
             if(out_msg->packet.src == PROBE_SWITCH_ID && out_msg->packet.pid == PROBE_PACKET_ID) {
                 printf("-----Schedule to SEND at: now+%f. queue size: %d, %d, %d.\n", ts,
                    scheduler->queue_list[0].num_packets, scheduler->queue_list[1].num_packets,
@@ -435,15 +432,11 @@ void handle_send_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp
     /* ------- DECIDE TO SEND a packet NOW OR IN THE FUTURE -------*/
     in_msg->port_id = out_port;  // save the out_port for reverse computation
 
-    // printf("1 last_update_time %f, now %f, current_tokens %d\n", shaper->last_update_time, ts_now, shaper->tokens);
-
     token_bucket_snapshot(shaper, &in_msg->qos_state_snapshot.shaper_state);
     token_bucket_consume(shaper, NULL, ts_now); ///////// STATE CHANGE
     int next_pkt_size = sp_has_next(scheduler); // the size of the next packet
     assert(next_pkt_size);
 
-    // printf("2 last-update-time %f, now: %f, current_tokens %d\n", shaper->last_update_time, ts_now, shaper->tokens);
-    // printf("2 next packet size: %d\n", next_pkt_size);
     // Check whether the shaper has enough token
     if (token_bucket_ready(shaper, next_pkt_size)) { // SEND OUT NOW
         bf->c0 = 1; // use the bit field to record the "if" branch

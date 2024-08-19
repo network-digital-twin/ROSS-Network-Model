@@ -7,7 +7,8 @@
 void print_message(const tw_message *msg) {
     printf("pid %llu, "
            "send_time %f, "
-           "src %lu, "
+           "src_lp %lu, "
+           "src_switch %lu, "
            "dest %lu, "
            "destIP %s, "
            "prev_hop %lu, "
@@ -21,6 +22,7 @@ void print_message(const tw_message *msg) {
            msg->packet.pid,
            msg->packet.send_time,
            msg->packet.src,
+           msg->packet.src_switch,
            msg->packet.dest,
            msg->packet.destIP,
            msg->packet.prev_hop,

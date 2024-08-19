@@ -1,7 +1,6 @@
 #include "network.h"
 #include "util/ip.h"
 
-static int mean_wait_time; // in nanosecond, this is the mean inter-arrival time of two packets (100Gbps; 1400B per packet)
 #define PACKET_SIZE 1400
 
 char* generate_random_ip(tw_rng_stream *rng, const char* ip_net, int netmask);
@@ -59,13 +58,13 @@ void kickoff(switch_state * s, tw_lp * lp) {
         }
 
         s->dest_ip = dest_ip;
-        printf("switchID %d, lpid %lu, destNet %s, mask %d, random dest %s\n", s->conf->id, lp->gid, destNetIP, mask, s->dest_ip);
-        
         const port *port = get_port_for_next_hop(s->conf, s->dest_ip, &ret); 
-        mean_wait_time =  PACKET_SIZE * 8 / (port->bw / 1000.0 / 1000.0 / 1000.0 * s->traffic_gen_load); // bps
-        printf("port->bw %lu, mean_wait_time %d\n",port->bw, mean_wait_time);
+        s->mean_wait_time =  PACKET_SIZE * 8 / (port->bw / 1000.0 / 1000.0 / 1000.0 * s->traffic_gen_load); // bps
+        printf("switchID %d, lpid %lu, destNet %s, mask %d, random dest %s, port->bw %lu, mean_wait_time %d\n", 
+            s->conf->id, lp->gid, destNetIP, mask, s->dest_ip, port->bw, s->mean_wait_time
+            );
 
-        tw_stime ts = tw_rand_exponential(lp->rng, mean_wait_time) + 1;
+        tw_stime ts = tw_rand_exponential(lp->rng, s->mean_wait_time) + 1;
         tw_event *e = tw_event_new(self, ts, lp);
         tw_message *kickoff_msg = tw_event_data(e);
         kickoff_msg->type = KICKOFF;
@@ -90,6 +89,7 @@ void handle_kickoff_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp 
     out_msg->packet.pid = in_msg->packet.pid;
     out_msg->packet.send_time = ts_now + ts;
     out_msg->packet.src = self;
+    out_msg->packet.src_switch = s->conf->id;
     out_msg->packet.dest = -1;
     strncpy(out_msg->packet.destIP, s->dest_ip, sizeof(out_msg->packet.destIP)-1);
     out_msg->packet.destIP[sizeof(out_msg->packet.destIP)-1] = '\0';
@@ -98,13 +98,14 @@ void handle_kickoff_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp 
     out_msg->packet.next_hop = -1;
     out_msg->packet.type = priority;
     out_msg->packet.size_in_bytes = PACKET_SIZE;
-    out_msg->packet.TTL = 64;
+    out_msg->packet.TTL = TIME_TO_LIVE;
     out_msg->type = ARRIVE;
     out_msg->port_id = -1;  // this variable is of no use here, so set it to -1.
     tw_event_send(e);
 
     // Generate a new KICKOFF event to myself
-    ts = mean_wait_time;
+    ts = s->mean_wait_time;
+    
     tw_event *e_kick = tw_event_new(self, ts, lp);
     tw_message *kickoff_msg = tw_event_data(e_kick);
     kickoff_msg->type = KICKOFF;

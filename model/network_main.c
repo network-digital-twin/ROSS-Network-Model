@@ -32,6 +32,24 @@ tw_lptype model_lps[] =
 };
 
 
+st_model_types model_types[] = {
+    {NULL,
+     0,	
+    NULL, 
+    0 ,	
+    NULL, 
+    NULL,
+    0},
+    {(ev_trace_f) event_trace,  			/* function pointer to collect data about events for given LP */
+     0,										/* size of data collected from model for each event */
+    NULL, // (model_stat_f) stats_collect, 	/* function pointer to collect model-level data  (GVT-based and real-time sampling mode) */
+    0 , // sizeof(int),							/* size of data collected from model at sampling points */
+    (sample_event_f) sample_event_collect,				/* function pointer for virtual time sampling of model data */
+    (sample_revent_f) sample_event_collect_RC,				/* RC function pointer for virtual time sampling of model data */
+    sizeof(flow_stat) * 10},										/* size of data collected using virtual time sampling, this will be automatically set by each lP */ 
+    {0}
+};
+
 //Define command line arguments default values
 
 tw_lpid total_terminals= 0;
@@ -59,6 +77,8 @@ uint32_t srTCM_EBS = 1400*500*8;
 tw_stime propagation_delay = 4000; // 4000ns = 4us
 double traffic_gen_load = 0.1; // 10% load of traffic for each output port bandwidth
 
+unsigned int g_max_num_sampled_flows = 10;
+
 //Command line opts
 const tw_optdef model_opts[] = {
         TWOPT_GROUP("Network Model"),
@@ -67,11 +87,12 @@ const tw_optdef model_opts[] = {
         TWOPT_CHAR("model-home", home_path, "Path to the home directory of the model, used for determine output paths"),
         TWOPT_CHAR("partition-path", partition_path, "Path to the partition file"),
         TWOPT_CHAR("route-path", route_path, "Path to the routing directory"),
-        TWOPT_STIME("propagation-delay", propagation_delay, "Propagation delay in ns"),
+        TWOPT_DOUBLE("propagation-delay", propagation_delay, "Propagation delay in ns"),
         TWOPT_UINT("queue-capacity-0", queue_capacity_0, "Queue capacity (bytes) for priority 0"),
         TWOPT_UINT("queue-capacity-1", queue_capacity_1, "Queue capacity (bytes) for priority 1"),
         TWOPT_UINT("queue-capacity-2", queue_capacity_2, "Queue capacity (bytes) for priority 2"),
-        TWOPT_STIME("traffic-gen-load", traffic_gen_load, "Traffic generation load"),
+        TWOPT_DOUBLE("traffic-gen-load", traffic_gen_load, "Traffic generation load"),
+        TWOPT_UINT("max-sample-flows", g_max_num_sampled_flows, "Maximum number of sampled flows"),
 	TWOPT_END()
 };
 
@@ -88,7 +109,7 @@ void displayModelSettings()
         printf("\n");
         printf("Network Model Configuration:\n");
         printf("\t nnodes: %i\n", tw_nnodes());
-        printf("\t g_tw_nlp: %lu\n", g_tw_nlp);
+        // printf("\t g_tw_nlp: %lu\n", g_tw_nlp);
         printf("\t custom_LPs_per_pe: %i\n\n", num_LPs_per_pe);
         printf("\t total_terminals: %lu\n", total_terminals);
         printf("\t total_switches: %lu\n\n", total_switches);
@@ -198,8 +219,6 @@ int network_main(int argc, char** argv, char **env)
 
     g_tw_lookahead = 1;
 
-    displayModelSettings();
-
     assert(traffic_gen_load >= 0 && traffic_gen_load <= 1);
 
     //set up LPs within ROSS
@@ -210,11 +229,34 @@ int network_main(int argc, char** argv, char **env)
     //    you should define the mapping of GID -> lptype index
     g_tw_lp_typemap = lpTypeMapper;
 
+    // -------- ANOTHER OPTION ----------
+    // st_model_types model_types_array[g_tw_nlp];
+    // for (int i = 0; i < g_tw_nlp; i++)
+    // {        
+    //     model_types_array[i].ev_trace = NULL; //(ev_trace_f) event_trace;  			/* function pointer to collect data about events for given LP */
+    //     model_types_array[i].ev_sz = 0;                /* size of data collected from model for each event */
+    //     model_types_array[i].model_stat_fn = NULL; // (model_stat_f) stats_collect;  /* function pointer to collect model-level data  (GVT-based and real-time sampling mode) */
+    //     model_types_array[i].mstat_sz = 0;             /* size of data collected from model at sampling points, this will be set at runtime by each LP */
+    //     model_types_array[i].sample_event_fn = (sample_event_f) sample_event_collect;				/* function pointer for virtual time sampling of model data */
+    //     model_types_array[i].sample_revent_fn = (sample_revent_f) sample_event_collect_RC; /* RC function pointer for virtual time sampling of model data */
+    //     model_types_array[i].sample_struct_sz = sizeof(flow_stat); /* size of data collected using virtual time sampling, this will be automatically set by each lP */ 
+
+    //     tw_lp_settype(i, &model_lps[1]);
+    //     st_model_settype(i, &model_types_array[i]);
+    // }
+
+
+    // Set up the instrumentation (must before the call to tw_lp_setup_types())
+	g_st_model_types = model_types;
+
     // set the global variable and initialize each LP's type
     g_tw_lp_types = model_lps;
     tw_lp_setup_types();
 
-    printf("simulation end time: %f\n", g_tw_ts_end);
+    if(g_tw_mynode ==0) {
+        printf("simulation end time: %f\n", g_tw_ts_end);
+    }
+    displayModelSettings();
 
     // prepare output directory
     int result = create_out_dir();

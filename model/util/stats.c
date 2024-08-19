@@ -4,6 +4,9 @@
 #include "network.h"
 #include <sys/stat.h>
 
+void switch_init_flow_stats(stats * st, int size);
+
+
 void switch_init_stats(switch_state *s, tw_lp *lp) {
 
     s->stats = (stats *)malloc(sizeof(stats));
@@ -18,7 +21,87 @@ void switch_init_stats(switch_state *s, tw_lp *lp) {
     s->stats->records = (record *)malloc(sizeof(record) * s->stats->records_capacity);
 #endif
     s->stats->events = 0;
+    switch_init_flow_stats(s->stats, total_switches);
 }
+
+
+// TODO: use a hash table to store the flow stats
+void switch_init_flow_stats(stats * st, int size) {
+    
+    st->flows = (flow_stat **)malloc(sizeof(flow_stat *) * size);
+    st->num_flows = 0;
+    st->flow_keys = (int *) malloc(sizeof(int) * size);
+
+    // Initialize all pointers in the array to NULL and all keys to -1
+    for (size_t i = 0; i < size; i++) {
+        st->flows[i] = NULL;
+        st->flow_keys[i] = -1;
+    }
+}
+
+// Update the flow stats in MSG to ST, and record the previous flow stats of ST to MSG for reverse computation.
+void switch_update_flow_stats(stats *st, tw_message *msg, tw_lp *lp) {
+    int src_lpid = msg->packet.src;
+    flow_stat *flow = st->flows[src_lpid];
+
+    // If this flow is not reocreded yet, add a new entry with new memory allocation.
+    if (flow == NULL) {
+        st->flows[src_lpid] = (flow_stat *)malloc(sizeof(flow_stat));
+        flow = st->flows[src_lpid];
+         
+        flow->count = 0;
+        flow->avg_delay = 0;
+        flow->jitter = 0;
+        flow->completed_avg_hops = 0;
+        flow->src_switch_id = msg->packet.src_switch;
+        // flow->drop_count = 0;
+        // flow->drop_avg_hops = 0;
+
+        st->flow_keys[st->num_flows] = src_lpid;
+        st->num_flows++;
+    } else if (flow->count == 0) {  // also means not recoreded yet (memory allocated but no data, because of rollback or clearning after instrumentation sampling)
+        int old_id = flow->src_switch_id;
+        if(old_id !=0 /* not being the default value */ && old_id != msg->packet.src_switch) {
+            tw_error(TW_LOC, "flow src_switch_id is not consistent: %d %ld\n", old_id, msg->packet.src_switch);
+        }
+        flow->src_switch_id = msg->packet.src_switch;
+        st->flow_keys[st->num_flows] = src_lpid;
+        st->num_flows++;
+    }
+
+    // Take a snapshot for reverse computation
+    memcpy(&msg->flow_stat_snapshot, flow, sizeof(flow_stat));
+
+    tw_stime delay = tw_now(lp) - msg->packet.send_time;
+    tw_stime old_avg_delay = flow->avg_delay;
+    flow->count++;
+    // Welford's online algorithm for calculating variance
+    flow->avg_delay += (delay - flow->avg_delay)/(flow->count);
+    flow->jitter += ((delay - flow->avg_delay) * (delay - old_avg_delay) - flow->jitter) / flow->count;
+    flow->completed_avg_hops += (TIME_TO_LIVE - msg->packet.TTL - flow->completed_avg_hops) / flow->count;
+    // flow->drop_count;
+    // flow->drop_avg_hops;
+    if(flow->src_switch_id == 0) {
+        print_message(msg);
+        exit(-1);
+    }
+
+}
+
+
+void switch_update_flow_stats_RC(stats *st, const tw_message *msg, tw_lp *lp) {
+    int src_lpid = msg->packet.src;
+    flow_stat *flow = st->flows[src_lpid];
+    // Here we do not free the memory, because it will be too costly.
+    memcpy(flow, &msg->flow_stat_snapshot, sizeof(flow_stat));
+
+    if(flow->count == 0) {
+        st->num_flows--;
+        st->flow_keys[st->num_flows] = -1;
+    }
+}
+
+
 
 void switch_update_stats(stats *st, unsigned long pid, double delay, unsigned char drop) {
 #ifdef TRACE

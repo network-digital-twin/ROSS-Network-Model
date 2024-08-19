@@ -83,10 +83,14 @@ typedef struct {
 } flow_stat;
 
 
-// typedef struct {
-//     int count;  // number of data in data_array
-//     flow_stat *data_array;
-// } model_sample;
+typedef struct {
+    unsigned long long drop_count;  // the packet dropped in this switch
+    unsigned long long rcvd_final_dst_count;   // the packet whose final dest is this switch
+    unsigned long long forward_count;  // the packet forwarded by this switch
+    unsigned long long rcvd_count; // the packet received by this switch whose final dest is not this switch
+    unsigned long long gen_count;  // the packet generated from this switch
+    flow_stat data_array[];  // flexible array member (FAM) MUST BE AT THE END!
+} model_sample;
 
 // ===================================
 // MESSAGE STRUCTS --------------------
@@ -249,6 +253,7 @@ typedef struct {
     unsigned long long num_packets_sent;  // the packet sent from this switch
     unsigned long long received; // the packet received by this switch whose final dest is not this switch
     unsigned long long num_packets_recvd; // the packet whose final dest is this switch
+    unsigned long long num_packets_gen;  // the packet generated from this switch
     record *records;
     unsigned long long records_capacity; // the max number of record the `records` can contain.
     unsigned long long events;
@@ -256,19 +261,6 @@ typedef struct {
     unsigned int num_flows; // number of entries of flow_stat **flows
     int *flow_keys; // existing keys of flow_stat **flows where there is a valid entry.
 } stats;  // stats of the switch
-
-// typedef struct {
-//     uint64_t lp_id; 
-//     char switch_type[10];
-//     unsigned long long num_packets_dropped;  // the packet dropped in this switch
-//     unsigned long long num_packets_dropped_TTL;  
-//     unsigned long long num_packets_dropped_route; // the packet dropped due to routing table
-//     unsigned long long num_packets_sent;  // the packet sent from this switch
-//     unsigned long long received; // the packet received by this switch whose final dest is not this switch
-//     unsigned long long num_packets_recvd; // the packet whose final dest is this switch
-//     unsigned long long records_capacity; // the max number of record the `records` can contain.
-//     unsigned long long events;
-// } MPI_stats; // used for MPI communication at the end of the simulation
 
 typedef struct {
     int num_qos_levels;
@@ -349,8 +341,8 @@ extern void handle_kickoff_event_rc(switch_state *s, tw_bf *bf, tw_message *in_m
 
 // extern void event_trace(tw_message *m, tw_lp *lp, char *buffer, int *collect_flag);
 extern void event_trace(tw_message *m, tw_lp *lp, char *buffer, int *collect_flag);
-extern void sample_event_collect(switch_state *s, tw_bf *b, tw_lp *analysis_lp, flow_stat *sample_buffer);
-extern void sample_event_collect_RC(switch_state *s, tw_bf *b, tw_lp *analysis_lp, flow_stat *sample_buffer);
+extern void sample_event_collect(switch_state *s, tw_bf *b, tw_lp *analysis_lp, model_sample *sample_buffer);
+extern void sample_event_collect_RC(switch_state *s, tw_bf *b, tw_lp *analysis_lp, model_sample *sample_buffer);
 extern void stats_collect(switch_state *s, tw_lp *lp, char *buffer);
 
 //MAIN -----------------------------

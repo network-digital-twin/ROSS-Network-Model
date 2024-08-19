@@ -105,6 +105,8 @@ void handle_kickoff_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp 
 
     // Generate a new KICKOFF event to myself
     ts = s->mean_wait_time;
+
+    s->stats->num_packets_gen++;
     
     tw_event *e_kick = tw_event_new(self, ts, lp);
     tw_message *kickoff_msg = tw_event_data(e_kick);
@@ -121,6 +123,7 @@ void handle_kickoff_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp 
 
 void handle_kickoff_event_rc(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp) {
     tw_rand_reverse_unif(lp->rng);
+    s->stats->num_packets_gen--;
 }
 
 

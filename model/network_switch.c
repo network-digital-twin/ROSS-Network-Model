@@ -662,7 +662,7 @@ void event_trace(tw_message *m, tw_lp *lp, char *buffer, int *collect_flag)
 }
 
 
-void sample_event_collect(switch_state *s, tw_bf *b, tw_lp *analysis_lp, flow_stat *sample_buffer)
+void sample_event_collect(switch_state *s, tw_bf *b, tw_lp *analysis_lp, model_sample *sample_buffer)
 {
     if (s->stats->num_flows > g_max_num_sampled_flows) {
         tw_error(TW_LOC, "Too many flows (%d) to be sampled in the switch %ld. Please increase --max-sample-flows to be larger than this value.\n", 
@@ -675,18 +675,12 @@ void sample_event_collect(switch_state *s, tw_bf *b, tw_lp *analysis_lp, flow_st
     for(int i = 0; i < s->stats->num_flows; i++) {
         key = s->stats->flow_keys[i];
         flow = s->stats->flows[key];
-        sample_buffer[i] = *flow;  // copy to buffer
+        sample_buffer->data_array[i] = *flow;  // copy to buffer
 
         //  TEST
         if (flow->count <= 0) {
             tw_error(TW_LOC, "The flow count is not positive: %d\n", flow->count);
         }
-        // TEST
-        // sample_buffer[i].avg_delay = 10.5;
-        // sample_buffer[i].jitter = 0.5;
-        // sample_buffer[i].count = 100;
-        // sample_buffer[i].completed_avg_hops = 2.5;
-
 
         // STATE CHANGE: reset the flow stats
         flow->count = 0;
@@ -699,23 +693,30 @@ void sample_event_collect(switch_state *s, tw_bf *b, tw_lp *analysis_lp, flow_st
     // STATE CHANGE: Reset the number of flows
     s->stats->num_flows = 0;
 
+    // Assign switch statistics
+    sample_buffer->drop_count = s->stats->num_packets_dropped + s->stats->num_packets_dropped_route + s->stats->num_packets_dropped_TTL; 
+    sample_buffer->rcvd_final_dst_count = s->stats->num_packets_recvd;
+    sample_buffer->forward_count = s->stats->num_packets_sent;
+    sample_buffer->rcvd_count = s->stats->received; 
+    sample_buffer->gen_count = s->stats->num_packets_gen;  
+
 }
 
-void sample_event_collect_RC(switch_state *s, tw_bf *b, tw_lp *analysis_lp, flow_stat *sample_buffer)
+void sample_event_collect_RC(switch_state *s, tw_bf *b, tw_lp *analysis_lp, model_sample *sample_buffer)
 {   
     // printf("\n1 ");
     int key;
     for(int i = 0; i < g_max_num_sampled_flows; i++) {
-        if(sample_buffer[i].count == 0) {
+        if(sample_buffer->data_array[i].count == 0) {
             // printf("---- \n");
             return;
         }
         // printf("2 sample_buffer[i].count: %d ", sample_buffer[i].count);
         // printf("sample_buffer[i].src_switch_id: %d\n", sample_buffer[i].src_switch_id);
-        key = switch_id_to_lp_id(sample_buffer[i].src_switch_id);
+        key = switch_id_to_lp_id(sample_buffer->data_array[i].src_switch_id);
         // printf("3 sample_buffer[i].src_switch_id: %d, key: %d ", sample_buffer[i].src_switch_id, key);
         // printf("s->stats->flows[key] %p ", s->stats->flows[key]);
-        memcpy(s->stats->flows[key], &sample_buffer[i], sizeof(flow_stat));  // copy back to the stats
+        memcpy(s->stats->flows[key], &sample_buffer->data_array[i], sizeof(flow_stat));  // copy back to the stats
         // printf("4 ");
         s->stats->flow_keys[i] = key;  // restore the key
         // printf("5 ");

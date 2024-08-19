@@ -46,7 +46,7 @@ st_model_types model_types[] = {
     0 , // sizeof(int),							/* size of data collected from model at sampling points */
     (sample_event_f) sample_event_collect,				/* function pointer for virtual time sampling of model data */
     (sample_revent_f) sample_event_collect_RC,				/* RC function pointer for virtual time sampling of model data */
-    sizeof(flow_stat) * 10},										/* size of data collected using virtual time sampling, this will be automatically set by each lP */ 
+    sizeof(model_sample) + sizeof(flow_stat) * 10},			/* size of data collected using virtual time sampling, this will be automatically set by each lP */ 
     {0}
 };
 

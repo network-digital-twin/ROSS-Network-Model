@@ -3,6 +3,7 @@
 //
 #include "network.h"
 #include <sys/stat.h>
+#include <assert.h>
 
 void switch_init_flow_stats(stats * st, int size);
 
@@ -95,7 +96,7 @@ void switch_update_flow_stats_RC(stats *st, const tw_message *msg, tw_lp *lp) {
     flow_stat *flow = st->flows[src_lpid];
     // Here we do not free the memory, because it will be too costly.
     memcpy(flow, &msg->flow_stat_snapshot, sizeof(flow_stat));
-
+    
     if(flow->count == 0) {
         st->num_flows--;
         st->flow_keys[st->num_flows] = -1;
@@ -213,4 +214,14 @@ void write_switch_stats_to_file(const switch_state *s, tw_lp *lp) {// Write the 
     // TODO: use MPI to gather all the data to rank 0 and write to file
     fclose(fptr);
 
+}
+
+void print_flow_stat(flow_stat *f) {
+    printf("src_switch_id: %d. avg_delay: %f. jitter: %f. count: %d. completed_avg_hops: %f.\n", 
+        f->src_switch_id,
+        f->avg_delay,
+        f->jitter,
+        f->count,
+        f->completed_avg_hops
+        );
 }

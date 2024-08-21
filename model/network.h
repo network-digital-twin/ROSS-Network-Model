@@ -82,6 +82,7 @@ typedef struct {
     // double drop_avg_hops;  // average hops of the dropped packets of this flow
 } flow_stat;
 
+extern void print_flow_stat(flow_stat *f);
 
 typedef struct {
     unsigned long long drop_count;  // the packet dropped in this switch
@@ -89,7 +90,8 @@ typedef struct {
     unsigned long long forward_count;  // the packet forwarded by this switch
     unsigned long long rcvd_count; // the packet received by this switch whose final dest is not this switch
     unsigned long long gen_count;  // the packet generated from this switch
-    flow_stat data_array[];  // flexible array member (FAM) MUST BE AT THE END!
+    int num_flows; // number of entries of flow_stat *data_array
+    flow_stat *data_array;  
 } model_sample;
 
 // ===================================

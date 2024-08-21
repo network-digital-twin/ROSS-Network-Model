@@ -663,22 +663,37 @@ void event_trace(tw_message *m, tw_lp *lp, char *buffer, int *collect_flag)
 
 
 void sample_event_collect(switch_state *s, tw_bf *b, tw_lp *analysis_lp, model_sample *sample_buffer)
-{
+{   
+    int key;
+    flow_stat *flow;
+    // Assign the data_array pointer to the correct location in the allocated memory
+    sample_buffer->data_array = (flow_stat *)(sample_buffer + 1);
+    sample_buffer->num_flows = s->stats->num_flows;
+
     if (s->stats->num_flows > g_max_num_sampled_flows) {
         tw_error(TW_LOC, "Too many flows (%d) to be sampled in the switch %ld. Please increase --max-sample-flows to be larger than this value.\n", 
             s->stats->num_flows, 
             s->conf->id
             );
     }
-    int key;
-    flow_stat *flow;
+
     for(int i = 0; i < s->stats->num_flows; i++) {
         key = s->stats->flow_keys[i];
+        if(key < 0) {
+            for(int j = 0; j < s->stats->num_flows; j++) {
+                printf("flow key: %d\n",  s->stats->flow_keys[j]);
+            }
+            tw_error(TW_LOC, "The flow key is invalid: %d\n", key);
+        }
         flow = s->stats->flows[key];
         sample_buffer->data_array[i] = *flow;  // copy to buffer
 
         //  TEST
         if (flow->count <= 0) {
+            for(int j = 0; j <= i; j++) {
+                printf("item id: %d flow_key(lpid): %d, src_switch_id: %ld \n", j, s->stats->flow_keys[j], lp_id_to_switch_id(key));
+                print_flow_stat(s->stats->flows[s->stats->flow_keys[j]]);
+            }
             tw_error(TW_LOC, "The flow count is not positive: %d\n", flow->count);
         }
 
@@ -706,10 +721,16 @@ void sample_event_collect_RC(switch_state *s, tw_bf *b, tw_lp *analysis_lp, mode
 {   
     // printf("\n1 ");
     int key;
-    for(int i = 0; i < g_max_num_sampled_flows; i++) {
+    if(s->stats->num_flows > 0) {
+        for(int i = 0; i < s->stats->num_flows; i++) {
+            printf("flow_key: %d\n", s->stats->flow_keys[i]);
+            print_flow_stat(s->stats->flows[s->stats->flow_keys[i]]);
+        }
+        tw_error(TW_LOC, "The number of flows should be 0, but it is %d\n", s->stats->num_flows);
+    }
+    for(int i = 0; i < sample_buffer->num_flows; i++) {
         if(sample_buffer->data_array[i].count == 0) {
-            // printf("---- \n");
-            return;
+            tw_error(TW_LOC, "The flow count is 0\n");
         }
         // printf("2 sample_buffer[i].count: %d ", sample_buffer[i].count);
         // printf("sample_buffer[i].src_switch_id: %d\n", sample_buffer[i].src_switch_id);
@@ -719,10 +740,14 @@ void sample_event_collect_RC(switch_state *s, tw_bf *b, tw_lp *analysis_lp, mode
         memcpy(s->stats->flows[key], &sample_buffer->data_array[i], sizeof(flow_stat));  // copy back to the stats
         // printf("4 ");
         s->stats->flow_keys[i] = key;  // restore the key
+        if(key < 0) {
+            tw_error(TW_LOC, "The flow key is invalid: %d src_switch_id: %d\n", key, sample_buffer->data_array[i].src_switch_id);
+        }
         // printf("5 ");
         s->stats->num_flows++;
         // printf("6 - ");
     }
+    assert(s->stats->num_flows == sample_buffer->num_flows);
     // printf("---- \n");
 }
 

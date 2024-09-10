@@ -93,7 +93,9 @@ const tw_optdef model_opts[] = {
         TWOPT_UINT("queue-capacity-2", queue_capacity_2, "Queue capacity (bytes) for priority 2"),
         TWOPT_DOUBLE("traffic-gen-load", traffic_gen_load, "Traffic generation load"),
         TWOPT_UINT("max-sample-flows", g_max_num_sampled_flows, "Maximum number of sampled flows"),
-	TWOPT_END()
+        TWOPT_UINT("srtcm-cbs", srTCM_CBS, "srTCM CBS"),
+        TWOPT_UINT("srtcm-ebs", srTCM_EBS, "srTCM EBS"),
+    TWOPT_END()
 };
 
 

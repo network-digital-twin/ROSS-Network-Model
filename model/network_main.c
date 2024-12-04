@@ -77,6 +77,8 @@ uint32_t srTCM_EBS = 1400*500*8;
 tw_stime propagation_delay = 4000; // 4000ns = 4us
 double traffic_gen_load = 0.1; // 10% load of traffic for each output port bandwidth
 
+char g_port_stat_flag = 0;
+
 unsigned int g_max_num_sampled_flows = 10;
 
 //Command line opts
@@ -95,6 +97,7 @@ const tw_optdef model_opts[] = {
         TWOPT_UINT("max-sample-flows", g_max_num_sampled_flows, "Maximum number of sampled flows"),
         TWOPT_UINT("srtcm-cbs", srTCM_CBS, "srTCM CBS"),
         TWOPT_UINT("srtcm-ebs", srTCM_EBS, "srTCM EBS"),
+        TWOPT_CHAR("port-stat", g_port_stat_flag, "Collect port statistics"),
     TWOPT_END()
 };
 
@@ -231,23 +234,6 @@ int network_main(int argc, char** argv, char **env)
     //    you should define the mapping of GID -> lptype index
     g_tw_lp_typemap = lpTypeMapper;
 
-    // -------- ANOTHER OPTION ----------
-    // st_model_types model_types_array[g_tw_nlp];
-    // for (int i = 0; i < g_tw_nlp; i++)
-    // {        
-    //     model_types_array[i].ev_trace = NULL; //(ev_trace_f) event_trace;  			/* function pointer to collect data about events for given LP */
-    //     model_types_array[i].ev_sz = 0;                /* size of data collected from model for each event */
-    //     model_types_array[i].model_stat_fn = NULL; // (model_stat_f) stats_collect;  /* function pointer to collect model-level data  (GVT-based and real-time sampling mode) */
-    //     model_types_array[i].mstat_sz = 0;             /* size of data collected from model at sampling points, this will be set at runtime by each LP */
-    //     model_types_array[i].sample_event_fn = (sample_event_f) sample_event_collect;				/* function pointer for virtual time sampling of model data */
-    //     model_types_array[i].sample_revent_fn = (sample_revent_f) sample_event_collect_RC; /* RC function pointer for virtual time sampling of model data */
-    //     model_types_array[i].sample_struct_sz = sizeof(flow_stat); /* size of data collected using virtual time sampling, this will be automatically set by each lP */ 
-
-    //     tw_lp_settype(i, &model_lps[1]);
-    //     st_model_settype(i, &model_types_array[i]);
-    // }
-
-
     // Set up the instrumentation (must before the call to tw_lp_setup_types())
 	g_st_model_types = model_types;
 
@@ -264,8 +250,28 @@ int network_main(int argc, char** argv, char **env)
     int result = create_out_dir();
     assert(result == 0);
 
+    if(g_port_stat_flag) {
+         // global file pointer
+        mkdir("tmp", 0777);
+        char *dpath = "tmp";
+        char debugfilename[100];
+        sprintf(debugfilename, "%s/node_%ld_output_file.txt", dpath, g_tw_mynode);
+        node_out_file = fopen(debugfilename,"w");
+    }
+
     tw_run();
     tw_end();
+
+    if(g_port_stat_flag) {
+        fclose(node_out_file);
+        if(g_tw_mynode == 0) {
+            const char *dir_path = "tmp";             // Directory where files are stored
+            const char *merged_filename = "nodes_output.txt";  // Name of the final merged file
+
+            // Merge all the files and delete individual files
+            merge_files(dir_path, merged_filename);
+        }
+    }
 
     return 0;
 }

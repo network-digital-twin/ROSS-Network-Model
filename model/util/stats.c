@@ -153,22 +153,23 @@ void switch_free_stats(switch_state *s) {
 
 
 void print_switch_stats(const switch_state *s, tw_lp *lp) {
-//    printf("src, dest, qos, avg_delay, jitter, pkt_received\n");
-//    for (int i = 0; i < total_switches; ++i) {
-//        for (int q = 0; q < s->num_qos_levels; ++q) {
-//            if(s->stats->count[i][q] > 0) {
-//                printf("%llu,%d,%d,%f,%f,%d\n",
-//                       lp->gid,
-//                       i,
-//                       q,
-//                       s->stats->total_delay[i][q]/s->stats->count[i][q],
-//                       s->stats->jitter[i][q],
-//                       s->stats->count[i][q]
-//                );
-//            }
-//
-//        }
-//    }
+    if(g_port_stat_flag) {
+        for (int i = 0; i < s->conf->num_ports; i++) {
+            if(s->conf->ports[i].destNode == -1) {
+                continue;
+            }
+            fprintf(node_out_file, "src_switch, dest_switch, n_pkt_sent, src_bw, load: %d, %d, %lld, %f, %f\n", 
+                s->conf->id, // this switch
+                s->conf->ports[i].destNode, // target switch
+                s->port_stats[i].num_packets_sent, // number of packets sent
+                (double)s->conf->ports[i].bw / 1e9, // bandwidth
+                s->port_stats[i].num_packets_sent * g_packet_size * 8 / g_tw_ts_end / ((double)s->conf->ports[i].bw / 1e9)  // load
+            );
+            fflush(node_out_file);
+            assert(s->conf->ports[i].id == i);
+        }
+    }
+    
 }
 
 void write_switch_stats_to_file(const switch_state *s, tw_lp *lp) {// Write the statistics to a file

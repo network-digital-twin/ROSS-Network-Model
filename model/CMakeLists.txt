@@ -30,6 +30,7 @@ SET(network_srcs
 		util/workload_parser.c
 		util/parse_new_config.c
 		util/stats.c
+		util/io.c
 		qos/REDdropper.c
 		traffic/traffic_generation.c
 )

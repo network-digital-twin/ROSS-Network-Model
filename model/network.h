@@ -265,6 +265,11 @@ typedef struct {
 } stats;  // stats of the switch
 
 typedef struct {
+    unsigned long long num_packets_sent;
+    unsigned long long num_packets_recvd;
+} port_stats;
+
+typedef struct {
     int num_qos_levels;
     int num_queues;
     queue_t *qos_queue_list;
@@ -290,6 +295,7 @@ typedef struct {
     double traffic_gen_load; // the load of the generated traffic, percentage of the output port bandwidth
     int mean_wait_time; // in nanosecond, this is the mean inter-arrival time of two packets (100Gbps; 1400B per packet)
     stats *stats;
+    port_stats *port_stats;
 } switch_state;
 
 
@@ -323,6 +329,7 @@ extern void switch_update_stats_reverse(stats *st, unsigned char drop);
 
 extern void switch_update_flow_stats(stats *st, tw_message *msg, tw_lp *lp);
 extern void switch_update_flow_stats_RC(stats *st, const tw_message *msg, tw_lp *lp);
+extern void merge_files(const char *dir_path, const char *merged_filename);
 //DRIVER -----------------------------
 
 extern void terminal_init(terminal_state *s, tw_lp *lp);
@@ -376,6 +383,11 @@ extern tw_peid *pe_to_num_lps;
 extern tw_lpid *lp_to_pe;
 extern tw_lpid *lp_to_lid;
 extern tw_lpid *local_gids; // the list of GIDs on this particular PE.
+
+extern char g_port_stat_flag; // used to identify whether to collect port statistics
+FILE * node_out_file;
+
+int g_packet_size;
 
 extern unsigned int g_max_num_sampled_flows;
 #endif

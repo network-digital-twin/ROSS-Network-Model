@@ -55,6 +55,11 @@ void switch_init (switch_state *s, tw_lp *lp)
         s->propagation_delays[i] = propagation_delay;
         s->ports_available_time[i] = 0;
     }
+    s->port_stats = (port_stats *)malloc(sizeof(port_stats) * s->num_ports);
+    for(int i = 0; i < s->num_ports; i++) {
+        s->port_stats[i].num_packets_recvd = 0;
+        s->port_stats[i].num_packets_sent = 0;
+    }
 
     /* Init routing table */
     // TODO: tidy the code, now there are too much redundancy.
@@ -275,6 +280,10 @@ void handle_arrive_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *
         out_msg->type = ARRIVE;
         tw_event_send(e);
 
+        if(g_port_stat_flag) {
+            s->port_stats[out_port].num_packets_sent++;
+        }
+
         free(node);
 
 #ifdef DEBUG
@@ -390,6 +399,10 @@ void handle_arrive_event_rc(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_l
         // No need to reverse shaper's tokens now, but reverse in later lines.
         s->ports_available_time[in_msg->port_id] = in_msg->qos_state_snapshot.port_available_time_rc;
         s->stats->num_packets_sent--;
+        
+        if(g_port_stat_flag) {
+            s->port_stats[in_msg->port_id].num_packets_sent--;
+        }
 
     }
 
@@ -470,6 +483,10 @@ void handle_send_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp
         out_msg->type = ARRIVE;
         tw_event_send(e);
 
+        if(g_port_stat_flag) {
+            s->port_stats[out_port].num_packets_sent++;
+        }
+
         free(node);
 
         // If the queue is empty, then update droppers' q_time
@@ -546,12 +563,15 @@ void handle_send_event_rc(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp 
         sp_update_reverse(scheduler, &in_msg->qos_state_snapshot.scheduler_state);
         s->ports_available_time[out_port] = in_msg->qos_state_snapshot.port_available_time_rc;
         s->stats->num_packets_sent--;
+        
+        if(g_port_stat_flag) {
+            s->port_stats[out_port].num_packets_sent--;
+        }
 
     }
     if(bf->c1) {
         s->port_flags[out_port] = 1;
     }
-
 
 
 }
@@ -624,26 +644,6 @@ void switch_RC_event_handler(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_
 void switch_final(switch_state *s, tw_lp *lp)
 {
      tw_lpid self = lp->gid;
-//    for(int i = 0; i < NUM_QOS_LEVEL; i++)
-//    {
-//        queue_destroy(&s->qos_queue_list[i]);
-//    }
-//    free(s->qos_queue_list);
-    //if(s->stats->num_packets_dropped > 0) {
-
-    //     printf("%s Switch %lu:\t final_dest:%llu, R: %llu, S: %llu, D_qos: %llu, D_TTL: %llu, D_route: %llu events: %llu\n",
-    //            s->conf->type, 
-    //            self, 
-    //            s->stats->num_packets_recvd,
-    //            s->stats->received,
-    //            s->stats->num_packets_sent,
-    //            s->stats->num_packets_dropped,
-    //            s->stats->num_packets_dropped_TTL,
-    //            s->stats->num_packets_dropped_route,
-    //            s->stats->events
-    //            );
-
-
     print_switch_stats(s, lp);
 #ifdef TRACE
     write_switch_stats_to_file(s, lp);

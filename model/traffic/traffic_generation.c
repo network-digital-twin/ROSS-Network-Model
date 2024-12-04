@@ -7,6 +7,8 @@ char* generate_random_ip(tw_rng_stream *rng, const char* ip_net, int netmask);
 
 // Kickoff initialisation
 void kickoff(switch_state * s, tw_lp * lp) {
+    g_packet_size = PACKET_SIZE;
+
     tw_lpid self = lp->gid;
     s->dest_ip = NULL;
     printf("INFO: Generating traffic for lp %lu switch %d\n", self, s->conf->id);
@@ -59,7 +61,7 @@ void kickoff(switch_state * s, tw_lp * lp) {
 
         s->dest_ip = dest_ip;
         const port *port = get_port_for_next_hop(s->conf, s->dest_ip, &ret); 
-        s->mean_wait_time =  PACKET_SIZE * 8 / (port->bw / 1000.0 / 1000.0 / 1000.0 * s->traffic_gen_load); // bps
+        s->mean_wait_time =  g_packet_size * 8 / (port->bw / 1000.0 / 1000.0 / 1000.0 * s->traffic_gen_load); // bps
         printf("switchID %d, lpid %lu, destNet %s, mask %d, random dest %s, port->bw %lu, mean_wait_time %d\n", 
             s->conf->id, lp->gid, destNetIP, mask, s->dest_ip, port->bw, s->mean_wait_time
             );
@@ -97,7 +99,7 @@ void handle_kickoff_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp 
     out_msg->packet.prev_hop = -1;
     out_msg->packet.next_hop = -1;
     out_msg->packet.type = priority;
-    out_msg->packet.size_in_bytes = PACKET_SIZE;
+    out_msg->packet.size_in_bytes = g_packet_size;
     out_msg->packet.TTL = TIME_TO_LIVE;
     out_msg->type = ARRIVE;
     out_msg->port_id = -1;  // this variable is of no use here, so set it to -1.

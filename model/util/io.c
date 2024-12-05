@@ -7,7 +7,7 @@
 #include "../network.h"
 
 // Function to merge files
-void merge_files(const char *dir_path, const char *merged_filename) {
+void merge_files(const char *dir_path, const char *merged_filename, const char *header) {
     DIR *dir;
     struct dirent *entry;
     char filepath[512];
@@ -26,6 +26,11 @@ void merge_files(const char *dir_path, const char *merged_filename) {
     if ((dir = opendir(dir_path)) == NULL) {
         perror("Failed to open directory");
         exit(EXIT_FAILURE);
+    }
+
+    // Write the header to the merged file
+    if(header != NULL) {
+        fprintf(outfile, "%s\n", header);
     }
 
     // Loop through all the files in the directory

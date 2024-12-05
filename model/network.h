@@ -329,7 +329,7 @@ extern void switch_update_stats_reverse(stats *st, unsigned char drop);
 
 extern void switch_update_flow_stats(stats *st, tw_message *msg, tw_lp *lp);
 extern void switch_update_flow_stats_RC(stats *st, const tw_message *msg, tw_lp *lp);
-extern void merge_files(const char *dir_path, const char *merged_filename);
+extern void merge_files(const char *dir_path, const char *merged_filename, const char *header);
 //DRIVER -----------------------------
 
 extern void terminal_init(terminal_state *s, tw_lp *lp);
@@ -368,6 +368,8 @@ extern char *trace_path;
 extern char *route_dir_path;
 extern char *home_dir; //used for output directory
 extern char *out_dir; //output dir
+extern char *stat_out_dir; //output dir for statistics
+extern char *stat_out_file_name;
 
 extern int queue_capacity_0; // in bytes
 extern int queue_capacity_1; // in bytes
@@ -385,6 +387,7 @@ extern tw_lpid *lp_to_lid;
 extern tw_lpid *local_gids; // the list of GIDs on this particular PE.
 
 extern char g_port_stat_flag; // used to identify whether to collect port statistics
+extern char g_event_stat_flag; // used to identify whether to collect event statistics
 FILE * node_out_file;
 
 int g_packet_size;

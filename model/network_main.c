@@ -60,12 +60,16 @@ char partition_path[1024] = "/home/nan42/codes-dev/ROSS-Network-Model/partition/
 char trace_file[1024] = "";
 char route_path[1024] = "/home/nan42/codes-dev/ROSS-Network-Model/data/zte_parsed_data_06242024/switches_data";
 char switch_to_lp_file[512] = "/home/nan42/codes-dev/ROSS-Network-Model/data/zte_parsed_data_06242024/lp_to_switch_mapping.txt";
+char stat_out_path[1024] = "";
+char stat_out_file[1024] = "stats.csv";
 
 char *trace_path = trace_file;
 char *route_dir_path = route_path;
 char *home_dir = home_path;
 char *partition_file = partition_path;
 char *out_dir = NULL;
+char *stat_out_dir = stat_out_path;
+char *stat_out_file_name = stat_out_file;
 
 int queue_capacity_0 = 5000000; // 5MB: ~3571 packets
 int queue_capacity_1 = 20000000; // 20MB: ~14285 packets
@@ -78,6 +82,7 @@ tw_stime propagation_delay = 4000; // 4000ns = 4us
 double traffic_gen_load = 0.1; // 10% load of traffic for each output port bandwidth
 
 char g_port_stat_flag = 0;
+char g_event_stat_flag = 0;
 
 unsigned int g_max_num_sampled_flows = 10;
 
@@ -89,6 +94,8 @@ const tw_optdef model_opts[] = {
         TWOPT_CHAR("model-home", home_path, "Path to the home directory of the model, used for determine output paths"),
         TWOPT_CHAR("partition-path", partition_path, "Path to the partition file"),
         TWOPT_CHAR("route-path", route_path, "Path to the routing directory"),
+        TWOPT_CHAR("stat-output-path", stat_out_path, "Path to the output directory for statistics"),
+        TWOPT_CHAR("stat-output-file", stat_out_file, "File name for statistics output"),
         TWOPT_DOUBLE("propagation-delay", propagation_delay, "Propagation delay in ns"),
         TWOPT_UINT("queue-capacity-0", queue_capacity_0, "Queue capacity (bytes) for priority 0"),
         TWOPT_UINT("queue-capacity-1", queue_capacity_1, "Queue capacity (bytes) for priority 1"),
@@ -98,6 +105,7 @@ const tw_optdef model_opts[] = {
         TWOPT_UINT("srtcm-cbs", srTCM_CBS, "srTCM CBS"),
         TWOPT_UINT("srtcm-ebs", srTCM_EBS, "srTCM EBS"),
         TWOPT_CHAR("port-stat", g_port_stat_flag, "Collect port statistics"),
+        TWOPT_CHAR("event-stat", g_event_stat_flag, "Collect event statistics"),
     TWOPT_END()
 };
 
@@ -166,6 +174,7 @@ int create_out_dir() {
 #define network_main main
 int network_main(int argc, char** argv, char **env)
 {
+    tw_lp *lp;
     // Re-set parameters here
     g_tw_ts_end = 1000.0*1000.0*1000.0;  // simulation end time
 
@@ -262,6 +271,53 @@ int network_main(int argc, char** argv, char **env)
     tw_run();
     tw_end();
 
+
+    // ---- Dump the stats of each LP ----
+    if(g_event_stat_flag) {
+        char dir_path[256];
+        sprintf(dir_path, "%s/%s", stat_out_dir, "tmp2");
+        if (g_tw_mynode == 0) {
+            // Create a temporary directory to store the outputs
+            mkdir(dir_path, 0777);
+            printf("---------------\n");
+            printf("stats output path: %s\n", dir_path);
+        } else {
+            sleep(2);  // THIS IMPLEMENTATION IS UGLY! Wait for the directory to be created
+        }
+
+        // 打开本地 CSV 文件
+        char filename[512];
+        sprintf(filename, "%s/lp_stats_output_%d.csv", dir_path, g_tw_mynode);
+        FILE *file = fopen(filename, "a");
+        if (file == NULL) {
+            perror("Failed to open file");
+        }
+
+        // Iterate over all LPs on this PE (MPI process)
+        for (int i = 0; i < g_tw_nlp; i++) {
+            lp = tw_getlp(i);
+            st_lp_stats *stats = lp->lp_stats;
+            // 写入结构体内容
+            fprintf(file, "%u,%u,%u,%u,%u,%u,%u,%u,%.2f\n", 
+                    g_tw_mynode, ((switch_state *) lp->cur_state)->conf->id, lp->gid,
+                    stats->s_nevent_processed, stats->s_nevent_abort, stats->s_e_rbs,
+                    stats->s_nsend_network, stats->s_nread_network, stats->efficiency);
+            
+        }
+        
+        fclose(file);
+
+        if(g_tw_mynode == 0) {
+            char merged_filename[256];
+            sprintf(merged_filename, "%s/%s", stat_out_dir, stat_out_file_name);
+            sleep(10);  // THIS IMPLEMENTATION IS UGLY! Wait for the dumping to be done
+            // Merge all the files and delete individual files
+            char header[512] = "PEID,SWITCH_ID,LPID,S_NEVENT_PROCESSED,S_NEVENT_ABORT,S_E_RBS,S_NSEND_NETWORK,S_NREAD_NETWORK,EFFICIENCY";
+            merge_files(dir_path, merged_filename, header);
+        }
+    }
+
+  
     if(g_port_stat_flag) {
         fclose(node_out_file);
         if(g_tw_mynode == 0) {
@@ -269,7 +325,7 @@ int network_main(int argc, char** argv, char **env)
             const char *merged_filename = "nodes_output.txt";  // Name of the final merged file
 
             // Merge all the files and delete individual files
-            merge_files(dir_path, merged_filename);
+            merge_files(dir_path, merged_filename, NULL);
         }
     }
 

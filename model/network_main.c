@@ -94,6 +94,7 @@ const tw_optdef model_opts[] = {
         TWOPT_CHAR("model-home", home_path, "Path to the home directory of the model, used for determine output paths"),
         TWOPT_CHAR("partition-path", partition_path, "Path to the partition file"),
         TWOPT_CHAR("route-path", route_path, "Path to the routing directory"),
+        TWOPT_CHAR("switch-to-lp-file", switch_to_lp_file, "Path to the switch to LP mapping file"),
         TWOPT_CHAR("stat-output-path", stat_out_path, "Path to the output directory for statistics"),
         TWOPT_CHAR("stat-output-file", stat_out_file, "File name for statistics output"),
         TWOPT_DOUBLE("propagation-delay", propagation_delay, "Propagation delay in ns"),
@@ -255,9 +256,11 @@ int network_main(int argc, char** argv, char **env)
     }
     displayModelSettings();
 
+#ifdef TRACE
     // prepare output directory
     int result = create_out_dir();
     assert(result == 0);
+#endif
 
     if(g_port_stat_flag) {
          // global file pointer

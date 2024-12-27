@@ -6,9 +6,7 @@ if [ ! -d "$BASE_PATH" ]; then
     exit 1
 fi
 
-
 PARTITION_PATH="${BASE_PATH}/zte_data/metis/graph_metis.txt"
-ROUTE_PATH="${BASE_PATH}/topology/"
 HOST_FILE="${BASE_PATH}/run/hostfiles/hostfile_cluster.txt"
 
 BUILD_PATH="${MODELDIR}/build"

@@ -35,15 +35,13 @@ ABSOLUTE_PARENT_DIR=$(readlink -f "$PARENT_DIR")
 # Notice here the following binds are mostly readonly ("ro")
 # Actually in docker we use a customised user, either use "ro" or not, it has no right to write any of the host files.
 mount_args="-v ${ABSOLUTE_PARENT_DIR}/docker/mount/run/:/data/input/run/:ro \
-    -v ${ABSOLUTE_PARENT_DIR}/data/zte_parsed_data_06242024/:/data/input/zte_data/:ro \
-    -v ${ABSOLUTE_PARENT_DIR}/WL_generation/topologies/final_topology_0/:/data/input/topology/:ro"
+    -v ${ABSOLUTE_PARENT_DIR}/data/zte_parsed_data_06242024/:/data/input/zte_data/:ro"
 
 # The mounted directories in the docker container is as follows:
 # /data/
 # ├── input/
 # │   ├── run/
 # │   │   └── hostfiles/
-# │   ├── topology/
 # │   └── zte_data/
 
 

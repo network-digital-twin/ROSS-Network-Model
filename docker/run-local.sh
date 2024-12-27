@@ -16,7 +16,6 @@ docker run \
     --name local-container \
     -v ${ABSOLUTE_PARENT_DIR}/docker/mount/run/:/data/input/run/:ro \
     -v ${ABSOLUTE_PARENT_DIR}/data/zte_parsed_data_06242024/:/data/input/zte_data/:ro \
-    -v ${ABSOLUTE_PARENT_DIR}/WL_generation/topologies/final_topology_0/:/data/input/topology/:ro \
     -it ${IMAGE_TAG} \
     /bin/bash -c 'echo "To run the simulator: /data/input/run/run-mpi-local.sh" && bash'
 
@@ -26,7 +25,6 @@ docker run \
 # ├── input/
 # │   ├── run/
 # │   │   └── hostfiles/
-# │   ├── topology/
 # │   └── zte_data/
 
 

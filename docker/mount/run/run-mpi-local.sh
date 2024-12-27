@@ -37,6 +37,10 @@ mpirun --prefix /usr/local --mca btl_tcp_if_include eth0 -np $np -hostfile ${HOS
                 --gvt-interval=${gvtinterval} \
                 --clock-rate=2100000000 \
                 --traffic-gen-load=0.9 \
+                --event-trace=3 --model-stats=3 --vt-interval=1000 \
                 --model-home=${BASE_PATH} 2>&1 | tee ${OUT_PATH}/log-$np-$gvtinterval.txt
+
+# If the above command has any problem, please first try to remove this line: --event-trace=3 --model-stats=3 --vt-interval=1000 \
+# And then re-run.
 
 exit

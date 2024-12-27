@@ -7,7 +7,6 @@ if [ ! -d "$BASE_PATH" ]; then
 fi
 
 PARTITION_PATH="${BASE_PATH}/zte_data/metis/graph_metis.txt"
-ROUTE_PATH="${BASE_PATH}/topology/"
 HOST_FILE="${BASE_PATH}/run/hostfiles/hostfile_local.txt"
 
 BUILD_PATH="${MODELDIR}/build"
@@ -22,7 +21,6 @@ sync=5
 gvtinterval=128
 
 np=32
-
 nkp=$((16384 / np))
 
 # real-time sync  

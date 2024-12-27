@@ -1,0 +1,77 @@
+FROM ubuntu:20.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+# 设置为中国国内源
+RUN sed -i 's/archive.ubuntu.com/mirrors.aliyun.com/g' /etc/apt/sources.list
+RUN sed -i 's/security.ubuntu.com/mirrors.aliyun.com/g' /etc/apt/sources.list
+
+ARG REQUIRE="build-essential wget openssh-server"
+RUN apt-get update && apt-get -y install ${REQUIRE}
+
+# ----------------------------------------------
+# Install dependencies
+# OpenMPI, CMake
+# ----------------------------------------------
+
+ARG OPENMPI_SERIES="4.1"
+ARG OPENMPI_VERSION="4.1.6"
+ARG OPENMPI_CONFIGURE_OPTIONS="--prefix=/usr/local --disable-fortran"
+ENV LD_LIBRARY_PATH '/usr/local/lib'
+
+# Download, build, and install OPENMPI
+RUN mkdir /tmp/openmpi-src
+WORKDIR /tmp/openmpi-src
+RUN wget https://download.open-mpi.org/release/open-mpi/v${OPENMPI_SERIES}/openmpi-${OPENMPI_VERSION}.tar.gz \
+      && gunzip -c openmpi-${OPENMPI_VERSION}.tar.gz | tar xf -  
+WORKDIR /tmp/openmpi-src/openmpi-${OPENMPI_VERSION}
+RUN ./configure ${OPENMPI_CONFIGURE_OPTIONS} 
+RUN make all -j16 && make install 2>&1 | tee make-install.log
+RUN rm -rf /tmp/openmpi-src
+
+#### CLEAN UP ####
+WORKDIR /
+RUN rm -rf /tmp/*
+
+# Download, build, and install CMAKE
+RUN wget https://cmake.org/files/v3.16/cmake-3.16.3-Linux-x86_64.sh \
+      && chmod +x cmake-3.16.3-Linux-x86_64.sh \
+      && ./cmake-3.16.3-Linux-x86_64.sh --skip-license --prefix=/usr/local \
+      && rm cmake-3.16.3-Linux-x86_64.sh
+
+
+# ----------------------------------------------
+# Build ROSS
+# ----------------------------------------------
+
+RUN apt-get update && apt-get -y install git
+
+#### CREATE WORKING DIRECTORY ####
+ARG WORKDIR=/project
+ENV WORKDIR ${WORKDIR}
+RUN mkdir ${WORKDIR}
+WORKDIR ${WORKDIR}
+
+#### Download and build ROSS
+RUN git clone https://github.com/ROSS-org/ROSS.git
+# Switch to the latest commit when we built this Docker image in 2024-12-27
+RUN cd ROSS && git checkout a9a7f8dd5a429884ed124898a1f91e7c0e7feeca
+RUN mkdir build-ross
+WORKDIR ${WORKDIR}/build-ross
+RUN cmake -DCMAKE_INSTALL_PREFIX:path=`pwd` -DCMAKE_C_COMPILER=$(which mpicc) -DCMAKE_CXX_COMPILER=$(which mpicxx) ../ROSS && make install
+
+
+#### ADD DEFAULT USER ####
+ARG USER=mpi
+ENV USER ${USER}
+RUN adduser --disabled-password --gecos "" ${USER} \
+      && echo "${USER}   ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+
+ENV USER_HOME /home/${USER}
+RUN chown -R ${USER}:${USER} ${USER_HOME}
+RUN chown -R ${USER}:${USER} ${WORKDIR}
+
+WORKDIR ${WORKDIR}
+USER ${USER}
+
+CMD ["/bin/bash"]
+

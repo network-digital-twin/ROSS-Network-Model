@@ -1,0 +1,6 @@
+Welcome to OpenMPI Cluster!
+
+Try this to see all host names in the cluster:
+$ mpirun hostname
+
+Acknowledgement: https://github.com/NLKNguyen/alpine-mpich/

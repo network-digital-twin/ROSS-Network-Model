@@ -1,0 +1,4 @@
+master slots=32
+worker1 slots=32
+worker2 slots=32
+worker3 slots=32

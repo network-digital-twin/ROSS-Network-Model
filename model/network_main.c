@@ -272,8 +272,6 @@ int network_main(int argc, char** argv, char **env)
     }
 
     tw_run();
-    tw_end();
-
 
     // ---- Dump the stats of each LP ----
     if(g_event_stat_flag) {
@@ -284,9 +282,8 @@ int network_main(int argc, char** argv, char **env)
             mkdir(dir_path, 0777);
             printf("---------------\n");
             printf("stats output path: %s\n", dir_path);
-        } else {
-            sleep(2);  // THIS IMPLEMENTATION IS UGLY! Wait for the directory to be created
-        }
+        } 
+        MPI_Barrier(MPI_COMM_WORLD); // wait for all processes to finish their tasks
 
         // 打开本地 CSV 文件
         char filename[512];
@@ -307,18 +304,20 @@ int network_main(int argc, char** argv, char **env)
                     stats->s_nsend_network, stats->s_nread_network, stats->efficiency);
             
         }
-        
         fclose(file);
+
+        MPI_Barrier(MPI_COMM_WORLD);  // wait for all processes to finish their tasks
 
         if(g_tw_mynode == 0) {
             char merged_filename[256];
             sprintf(merged_filename, "%s/%s", stat_out_dir, stat_out_file_name);
-            sleep(10);  // THIS IMPLEMENTATION IS UGLY! Wait for the dumping to be done
             // Merge all the files and delete individual files
             char header[512] = "PEID,SWITCH_ID,LPID,S_NEVENT_PROCESSED,S_NEVENT_ABORT,S_E_RBS,S_NSEND_NETWORK,S_NREAD_NETWORK,EFFICIENCY";
             merge_files(dir_path, merged_filename, header);
         }
     }
+
+    tw_end();
 
   
     if(g_port_stat_flag) {

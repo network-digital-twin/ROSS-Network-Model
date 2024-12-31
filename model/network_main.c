@@ -83,6 +83,7 @@ double traffic_gen_load = 0.1; // 10% load of traffic for each output port bandw
 
 char g_port_stat_flag = 0;
 char g_event_stat_flag = 0;
+char g_switch_stat_flag = 0;
 
 unsigned int g_max_num_sampled_flows = 10;
 
@@ -107,6 +108,7 @@ const tw_optdef model_opts[] = {
         TWOPT_UINT("srtcm-ebs", srTCM_EBS, "srTCM EBS"),
         TWOPT_CHAR("port-stat", g_port_stat_flag, "Collect port statistics"),
         TWOPT_CHAR("event-stat", g_event_stat_flag, "Collect event statistics"),
+        TWOPT_CHAR("switch-stat", g_switch_stat_flag, "Collect switch statistics"),
     TWOPT_END()
 };
 
@@ -270,8 +272,9 @@ int network_main(int argc, char** argv, char **env)
         sprintf(debugfilename, "%s/node_%ld_output_file.txt", dpath, g_tw_mynode);
         node_out_file = fopen(debugfilename,"w");
     }
-
+////////////////////////////////////////////////////
     tw_run();
+////////////////////////////////////////////////////
 
     // ---- Dump the stats of each LP ----
     if(g_event_stat_flag) {
@@ -287,7 +290,7 @@ int network_main(int argc, char** argv, char **env)
 
         // 打开本地 CSV 文件
         char filename[512];
-        sprintf(filename, "%s/lp_stats_output_%d.csv", dir_path, g_tw_mynode);
+        sprintf(filename, "%s/lp_stats_output_%ld.csv", dir_path, g_tw_mynode);
         FILE *file = fopen(filename, "a");
         if (file == NULL) {
             perror("Failed to open file");
@@ -298,7 +301,7 @@ int network_main(int argc, char** argv, char **env)
             lp = tw_getlp(i);
             st_lp_stats *stats = lp->lp_stats;
             // 写入结构体内容
-            fprintf(file, "%u,%u,%u,%u,%u,%u,%u,%u,%.2f\n", 
+            fprintf(file, "%lu,%u,%lu,%u,%u,%u,%u,%u,%.2f\n", 
                     g_tw_mynode, ((switch_state *) lp->cur_state)->conf->id, lp->gid,
                     stats->s_nevent_processed, stats->s_nevent_abort, stats->s_e_rbs,
                     stats->s_nsend_network, stats->s_nread_network, stats->efficiency);
@@ -317,7 +320,62 @@ int network_main(int argc, char** argv, char **env)
         }
     }
 
+    // ---- Dump the stats of each switch ----
+    if(g_switch_stat_flag) {
+        char dir_path[256];
+        sprintf(dir_path, "%s/%s", stat_out_dir, "tmp3");
+        if (g_tw_mynode == 0) {
+            // Create a temporary directory to store the outputs
+            mkdir(dir_path, 0777);
+            printf("---------------\n");
+            printf("stats output path: %s\n", dir_path);
+        } 
+        MPI_Barrier(MPI_COMM_WORLD); // wait for all processes to finish their tasks
+
+        // 打开本地 CSV 文件
+        char filename[512];
+        sprintf(filename, "%s/switch_stats_output_%ld.csv", dir_path, g_tw_mynode);  //////////////////////////
+        FILE *file = fopen(filename, "a");
+        if (file == NULL) {
+            perror("Failed to open file");
+        }
+
+        // Iterate over all LPs on this PE (MPI process)
+        for (int i = 0; i < g_tw_nlp; i++) {
+            lp = tw_getlp(i);
+            stats *s_stats = ((switch_state *) lp->cur_state)->stats;   /////////
+            // 写入结构体内容 
+            /////////////////////////////////
+            switch_state *s = lp->cur_state;
+            fprintf(file, "%lu,%u,%lu,%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu\n", 
+                    g_tw_mynode, s->conf->id, lp->gid,
+                    s_stats->num_packets_gen,
+                    s_stats->num_packets_recvd + s_stats->received + s_stats->num_packets_dropped + s_stats->num_packets_dropped_route + s_stats->num_packets_dropped_TTL,
+                    s_stats->num_packets_recvd, // final destination && not dropped
+                    s_stats->received,  // not final destination && not dropped
+                    s_stats->num_packets_dropped_route,
+                    s_stats->num_packets_dropped_TTL,
+                    s_stats->num_packets_dropped, // dropped not due to routing nor TTL
+                    s_stats->num_packets_sent
+                    );
+            
+        }
+        fclose(file);
+
+        MPI_Barrier(MPI_COMM_WORLD);  // wait for all processes to finish their tasks
+
+        if(g_tw_mynode == 0) {
+            char merged_filename[256];
+            sprintf(merged_filename, "%s/%s", stat_out_dir, "switch-stats.csv");
+            // Merge all the files and delete individual files
+            char header[512] = "PEID,SWITCH_ID,LPID,GEN,IN_TOTAL,IN_FINAL,IN_FORWARD,DROP_ROUTE,DROP_TTL,DROP_OTHER,OUT";
+            merge_files(dir_path, merged_filename, header);
+        }
+    }
+
+////////////////////////////////////////////////////
     tw_end();
+////////////////////////////////////////////////////
 
   
     if(g_port_stat_flag) {

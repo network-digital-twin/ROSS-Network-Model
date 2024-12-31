@@ -249,7 +249,7 @@ typedef struct {
 } record;
 
 typedef struct {
-    unsigned long long num_packets_dropped;  // the packet dropped in this switch
+    unsigned long long num_packets_dropped;  // the packet dropped not due to TTL nor routing
     unsigned long long num_packets_dropped_TTL;  
     unsigned long long num_packets_dropped_route; // the packet dropped due to routing table
     unsigned long long num_packets_sent;  // the packet sent from this switch
@@ -388,6 +388,7 @@ extern tw_lpid *local_gids; // the list of GIDs on this particular PE.
 
 extern char g_port_stat_flag; // used to identify whether to collect port statistics
 extern char g_event_stat_flag; // used to identify whether to collect event statistics
+extern char g_switch_stat_flag; // used to identify whether to dump switch statistics (packets counts)
 FILE * node_out_file;
 
 int g_packet_size;

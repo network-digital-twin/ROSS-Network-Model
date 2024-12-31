@@ -648,7 +648,7 @@ void switch_final(switch_state *s, tw_lp *lp)
 #ifdef TRACE
     write_switch_stats_to_file(s, lp);
 #endif
-    switch_free_stats(s);
+    // switch_free_stats(s); // If we need to dump the stats, we cannot free the memory here!
 
 }
 

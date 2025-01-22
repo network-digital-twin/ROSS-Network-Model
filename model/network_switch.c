@@ -31,6 +31,8 @@ void switch_init_config(switch_state *s, tw_lp *lp)
 
 void switch_init (switch_state *s, tw_lp *lp)
 {
+    printf("[DEBUG] node: %ld: switch_init() starts for lp %lu\n", g_tw_mynode, lp->gid);
+    fflush(stdout);
     switch_init_config(s, lp);
     s->num_qos_levels = NUM_QOS_LEVEL;  // TODO: load dynamically from file
     s->traffic_gen_load = traffic_gen_load;
@@ -115,14 +117,19 @@ void switch_init (switch_state *s, tw_lp *lp)
 
     /* Init flags of ports to 0s */
     s->port_flags = calloc(s->num_ports, sizeof(int));
-
+    printf("[DEBUG] node: %ld: switch_init() done for lp %lu\n", g_tw_mynode, lp->gid);
+    fflush(stdout);
 }
 
 void switch_prerun (switch_state *s, tw_lp *lp)
 {   
+    printf("[DEBUG] node: %ld: switch_prerun() starts for lp %lu\n", g_tw_mynode, lp->gid);
+    fflush(stdout);
     tw_lpid self = lp->gid;
     //printf("%d: I am a switch\n",self);
     kickoff(s, lp);
+    printf("[DEBUG] node: %ld: switch_prerun() done for lp %lu\n", g_tw_mynode, lp->gid);
+    fflush(stdout);
 }
 
 void handle_arrive_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp)

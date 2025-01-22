@@ -67,6 +67,8 @@ void custom_mapping_setup(void) {
 
 
 void init_partition(char *filename, tw_lpid total_lps) {
+    printf("[DEBUG] node: %ld: init_partition() starts\n",g_tw_mynode);
+    fflush(stdout);
     // read file
     // calculate PE -> numLP
     // calculate LPid -> PE
@@ -136,11 +138,12 @@ void init_partition(char *filename, tw_lpid total_lps) {
     }
 
     fclose(fptr);
-    printf("Loading partitions done on node %lu\n" , g_tw_mynode);
+    printf("[DEBUG] node: %ld: init_partition() done. Loaded partitions done on node %lu\n" , g_tw_mynode, g_tw_mynode);
     for(int i = 0; i < num_local_lps; i++) {
         printf("%lu ", local_gids[i]);
     }
     printf("\n");
+    fflush(stdout);
 }
 
 void init_switch_to_lp(char *filename) {
@@ -149,14 +152,14 @@ void init_switch_to_lp(char *filename) {
     lp_to_switch = (tw_lpid *)malloc(map_size * sizeof(tw_lpid));
     if(filename == NULL) {
         // If no file is provided, then use the default mapping
+        tw_warning(TW_LOC, "No switch-to-lp mapping file is provided. Using the default mapping.");
         for(tw_lpid i = 0; i < map_size; i++) {
             switch_to_lp[i] = i;
             lp_to_switch[i] = i;
         }
     } else {
-        if (g_tw_mynode == 0) {
-            printf("Loading switch-to-lp mapping from file: %s\n", filename);
-        }
+        printf("[DEBUG] node: %ld: init_switch_to_lp() starts, loading switch-to-lp mapping from file: %s\n", g_tw_mynode, filename);
+        fflush(stdout);
         FILE *fptr;
         char *line = NULL;
         size_t read;
@@ -166,8 +169,7 @@ void init_switch_to_lp(char *filename) {
         fptr = fopen(filename, "r");
         if (fptr == NULL)
         {
-            fprintf(stderr, "Error opening file: %s\n", filename);
-            exit(EXIT_FAILURE);
+            tw_error(TW_LOC, "Error opening file: %s\n", filename);
         }
 
         tw_lpid lpid = -1;
@@ -182,8 +184,7 @@ void init_switch_to_lp(char *filename) {
             switch_id = strtol(line, &endptr, 10);
             //printf("%d, %s\n",switch_id, );
             if (*endptr != '\0') {
-                printf("Conversion failed: input string is not a valid integer. Unconverted characters: %s\n", endptr);
-                exit(EXIT_FAILURE);
+                tw_error(TW_LOC, "Conversion failed: input string is not a valid integer. Unconverted characters: %s\n", endptr);
             }
             if (map_size - 1 < switch_id) {
                 map_size = switch_id + 1;
@@ -195,12 +196,13 @@ void init_switch_to_lp(char *filename) {
             count++;
         }
         if(count != total_switches) {
-            printf("ERROR: %lu switches specified, but the number of lines [%lu] does not match: %s\n", total_switches, count, filename);
-            exit(EXIT_FAILURE);
+            tw_error(TW_LOC, "ERROR: %lu switches specified, but the number of lines [%lu] does not match: %s\n", total_switches, count, filename);
         }
         assert(count == total_switches);
         fclose(fptr);
     }
+    printf("[DEBUG] node: %ld: init_switch_to_lp() done\n", g_tw_mynode);
+    fflush(stdout);
 
 }
 

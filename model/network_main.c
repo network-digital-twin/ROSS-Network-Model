@@ -182,26 +182,19 @@ int network_main(int argc, char** argv, char **env)
     tw_opt_add(model_opts);
     tw_init(&argc, &argv);
 
-    if(tw_nnodes() > 1) {
-	    printf("%s\n",partition_file);
+    // Print the configuration for input files
+    if(tw_nnodes() > 1 && g_tw_mynode == 0) {
+	    printf("[INFO] partition file: %s\n", partition_file);
+        fflush(stdout);
     }
-#ifdef DEBUG
-    // debug mode, need to attach a debugger after run
-    // See: https://www.jetbrains.com/help/clion/openmpi.html#debug-procedure
-    if(tw_nnodes() > 1)
-    {
-        int i = 0;
-        while (!i)
-            sleep(5);
-    }
-#endif
+
     if(g_tw_mynode==tw_nnodes()-1) {
         g_tw_events_per_pe = 1500000;
     } else {
         g_tw_events_per_pe = 1000000;
     }
-    printf("%u\n",g_tw_events_per_pe);
-    
+    printf("[INFO] node: %ld: g_tw_events_per_pe: %u\n",g_tw_mynode, g_tw_events_per_pe);
+    fflush(stdout);
 
     //Useful ROSS variables and functions
     // tw_nnodes() : number of nodes/processors defined
@@ -237,8 +230,12 @@ int network_main(int argc, char** argv, char **env)
     assert(traffic_gen_load >= 0 && traffic_gen_load <= 1);
 
     //set up LPs within ROSS
+    printf("[DEBUG] node: %ld: tw_define_lps() starts\n",g_tw_mynode);
+    fflush(stdout);
     tw_define_lps(num_LPs_per_pe, sizeof(tw_message));
     // note that g_tw_nlp gets set here by tw_define_lps
+    printf("[DEBUG] node: %ld: tw_define_lps() done\n",g_tw_mynode);
+    fflush(stdout);
 
     // IF there are multiple LP types
     //    you should define the mapping of GID -> lptype index
@@ -249,10 +246,16 @@ int network_main(int argc, char** argv, char **env)
 
     // set the global variable and initialize each LP's type
     g_tw_lp_types = model_lps;
+    printf("[DEBUG] node: %ld: tw_lp_setup_types() starts\n",g_tw_mynode);
+    fflush(stdout);
     tw_lp_setup_types();
+    printf("[DEBUG] node: %ld: tw_lp_setup_types() done\n",g_tw_mynode);
+    fflush(stdout);
 
+    MPI_Barrier(MPI_COMM_WORLD);
+    
     if(g_tw_mynode ==0) {
-        printf("simulation end time: %f\n", g_tw_ts_end);
+        printf("[INFO] simulation end time: %f\n", g_tw_ts_end);
     }
     displayModelSettings();
 

@@ -1,4 +1,4 @@
-FROM ross-builder:v1
+FROM ross-builder:v1.1
 #### This is used for building the simulation model ####
 
 ARG MODELDIR=${WORKDIR}/ROSS-Network-Model

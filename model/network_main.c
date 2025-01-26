@@ -62,6 +62,7 @@ char route_path[1024] = "/home/nan42/codes-dev/ROSS-Network-Model/data/zte_parse
 char switch_to_lp_file[512] = "/home/nan42/codes-dev/ROSS-Network-Model/data/zte_parsed_data_06242024/lp_to_switch_mapping.txt";
 char stat_out_path[1024] = "";
 char stat_out_file[1024] = "stats.csv";
+char traffic_config_file[1024] = "";
 
 char *trace_path = trace_file;
 char *route_dir_path = route_path;
@@ -70,6 +71,7 @@ char *partition_file = partition_path;
 char *out_dir = NULL;
 char *stat_out_dir = stat_out_path;
 char *stat_out_file_name = stat_out_file;
+char *g_traffic_config_file_name = traffic_config_file;
 
 int queue_capacity_0 = 5000000; // 5MB: ~3571 packets
 int queue_capacity_1 = 20000000; // 20MB: ~14285 packets
@@ -85,6 +87,8 @@ char g_port_stat_flag = 0;
 char g_event_stat_flag = 0;
 
 unsigned int g_max_num_sampled_flows = 10;
+
+flow_config_pe *g_traffic_config_pe = NULL;
 
 //Command line opts
 const tw_optdef model_opts[] = {
@@ -107,6 +111,7 @@ const tw_optdef model_opts[] = {
         TWOPT_UINT("srtcm-ebs", srTCM_EBS, "srTCM EBS"),
         TWOPT_CHAR("port-stat", g_port_stat_flag, "Collect port statistics"),
         TWOPT_CHAR("event-stat", g_event_stat_flag, "Collect event statistics"),
+        TWOPT_CHAR("traffic-config-file", traffic_config_file, "Traffic configuration file"),
     TWOPT_END()
 };
 
@@ -274,8 +279,17 @@ int network_main(int argc, char** argv, char **env)
         node_out_file = fopen(debugfilename,"w");
     }
 
+    // pre-load traffic data config from a file
+    init_traffic_config_pe();
+
+    // ==============================
+    // SIMULATION STARTS HERE
+    // ==============================
     tw_run();
     tw_end();
+    // ==============================
+    // SIMULATION ENDS HERE
+    // ==============================
 
 
     // ---- Dump the stats of each LP ----
@@ -293,7 +307,7 @@ int network_main(int argc, char** argv, char **env)
 
         // 打开本地 CSV 文件
         char filename[512];
-        sprintf(filename, "%s/lp_stats_output_%d.csv", dir_path, g_tw_mynode);
+        sprintf(filename, "%s/lp_stats_output_%ld.csv", dir_path, g_tw_mynode);
         FILE *file = fopen(filename, "a");
         if (file == NULL) {
             perror("Failed to open file");
@@ -304,7 +318,7 @@ int network_main(int argc, char** argv, char **env)
             lp = tw_getlp(i);
             st_lp_stats *stats = lp->lp_stats;
             // 写入结构体内容
-            fprintf(file, "%u,%u,%u,%u,%u,%u,%u,%u,%.2f\n", 
+            fprintf(file, "%lu,%u,%lu,%u,%u,%u,%u,%u,%.2f\n", 
                     g_tw_mynode, ((switch_state *) lp->cur_state)->conf->id, lp->gid,
                     stats->s_nevent_processed, stats->s_nevent_abort, stats->s_e_rbs,
                     stats->s_nsend_network, stats->s_nread_network, stats->efficiency);

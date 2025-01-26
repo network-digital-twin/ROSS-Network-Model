@@ -1,17 +1,84 @@
 #include "network.h"
 #include "util/ip.h"
 
-#define PACKET_SIZE 1400
+int g_packet_size = 1400;
 
 char* generate_random_ip(tw_rng_stream *rng, const char* ip_net, int netmask);
 
-// Kickoff initialisation
-void kickoff(switch_state * s, tw_lp * lp) {
-    g_packet_size = PACKET_SIZE;
 
+void kickoff2(switch_state *s, tw_lp *lp) {
+    printf("INFO: kickoff the network traffic simulation for lp %lu switch %d\n", lp->gid, s->conf->id);
+    fflush(stdout);
+    
     tw_lpid self = lp->gid;
-    s->dest_ip = NULL;
+    int ts_offset = 1; // use this offset to avoid sending all packets at the same time; in nanoseconds
+    for(int i = 0; i < s->flow_config->num_flows; i++) {
+        flow_lp *this_flow = &s->flow_config->flows[i];
+        tw_stime ts = tw_rand_exponential(lp->rng, this_flow->mean_wait_time) + ts_offset;
+        tw_event *e = tw_event_new(self, ts, lp);
+        tw_message *kickoff_msg = tw_event_data(e);
+        kickoff_msg->type = KICKOFF;
+        kickoff_msg->packet.pid = 0;
+        kickoff_msg->flow_index = i;
+        tw_event_send(e);
+        ts_offset++;
+    }
+
+}
+
+// Schedule an ARRIVE event and a new KICKOFF event
+void handle_kickoff_event2(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp) {
+    tw_lpid self = lp->gid;
+    tw_stime ts_now = tw_now(lp);
+    tw_stime ts = 1;
+    int priority = tw_rand_integer(lp->rng, 0, 2);
+
+    // Generate an ARRIVE event to myself
+    tw_event *e = tw_event_new(self, ts, lp);
+    tw_message *out_msg =tw_event_data (e);
+    out_msg->packet.pid = in_msg->packet.pid;
+    out_msg->packet.send_time = ts_now + ts;
+    out_msg->packet.src = self;
+    out_msg->packet.src_switch = s->conf->id;
+    out_msg->packet.dest = -1;
+    strcpy(out_msg->packet.destIP, s->flow_config->flows[in_msg->flow_index].dest_ip); 
+    out_msg->packet.prev_hop = -1;
+    out_msg->packet.next_hop = -1;
+    out_msg->packet.type = priority;
+    out_msg->packet.size_in_bytes = g_packet_size;
+    out_msg->packet.TTL = TIME_TO_LIVE;
+    out_msg->type = ARRIVE;
+    out_msg->port_id = -1;  // this variable is of no use here, so set it to -1.
+    tw_event_send(e);
+
+    s->stats->num_packets_gen++;
+
+    // Generate a new KICKOFF event to myself
+    ts = s->flow_config->flows[in_msg->flow_index].mean_wait_time;   /////// TODO: 这里需要修改成泊松分布 ///////////////////////////////    
+    tw_event *e_kick = tw_event_new(self, ts, lp);
+    tw_message *kickoff_msg = tw_event_data(e_kick);
+    kickoff_msg->type = KICKOFF;
+    kickoff_msg->packet.pid = in_msg->packet.pid + 1;
+    tw_event_send(e_kick);
+
+#ifdef DEBUG
+    if(self==PROBE_SWITCH_ID) {
+        printf("[%llu]interval: %f\n", self, ts);
+    }
+#endif
+
+}
+
+void handle_kickoff_event2_rc(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp) {
+    tw_rand_reverse_unif(lp->rng);
+    s->stats->num_packets_gen--;
+}
+
+// Kickoff initialisation; invoked in switch_prerun() in network_switch.c
+void kickoff(switch_state * s, tw_lp * lp) {
+    tw_lpid self = lp->gid;
     printf("INFO: Generating traffic for lp %lu switch %d\n", self, s->conf->id);
+    fflush(stdout);
 
     if (strcmp(s->conf->type, "access") == 0) {
         // First randomly pick a final destination based on the routing data
@@ -59,14 +126,18 @@ void kickoff(switch_state * s, tw_lp * lp) {
             return;
         }
 
-        s->dest_ip = dest_ip;
-        const port *port = get_port_for_next_hop(s->conf, s->dest_ip, &ret); 
-        s->mean_wait_time =  g_packet_size * 8 / (port->bw / 1000.0 / 1000.0 / 1000.0 * s->traffic_gen_load); // bps
+        s->flow_config = (flow_config_lp *)malloc(sizeof(flow_config_lp));
+        s->flow_config->num_flows = 1;
+        s->flow_config->flows = (flow_lp *)malloc(sizeof(flow_lp));
+        const port *port = get_port_for_next_hop(s->conf, dest_ip, &ret); 
+        s->flow_config->flows[0].mean_wait_time =  g_packet_size * 8 / (port->bw / 1000.0 / 1000.0 / 1000.0 * s->traffic_gen_load); // bps  
+        strcpy(s->flow_config->flows[0].dest_ip, dest_ip);
+
         printf("switchID %d, lpid %lu, destNet %s, mask %d, random dest %s, port->bw %lu, mean_wait_time %d\n", 
-            s->conf->id, lp->gid, destNetIP, mask, s->dest_ip, port->bw, s->mean_wait_time
+            s->conf->id, lp->gid, destNetIP, mask, s->flow_config->flows[0].dest_ip, port->bw, s->flow_config->flows[0].mean_wait_time
             );
 
-        tw_stime ts = tw_rand_exponential(lp->rng, s->mean_wait_time) + 1;
+        tw_stime ts = tw_rand_exponential(lp->rng, s->flow_config->flows[0].mean_wait_time) + 1;
         tw_event *e = tw_event_new(self, ts, lp);
         tw_message *kickoff_msg = tw_event_data(e);
         kickoff_msg->type = KICKOFF;
@@ -93,8 +164,8 @@ void handle_kickoff_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp 
     out_msg->packet.src = self;
     out_msg->packet.src_switch = s->conf->id;
     out_msg->packet.dest = -1;
-    strncpy(out_msg->packet.destIP, s->dest_ip, sizeof(out_msg->packet.destIP)-1);
-    out_msg->packet.destIP[sizeof(out_msg->packet.destIP)-1] = '\0';
+
+    strcpy(out_msg->packet.destIP, s->flow_config->flows[0].dest_ip);
     //printf("%s switch id %d\n", out_msg->packet.destIP, s->conf->id);
     out_msg->packet.prev_hop = -1;
     out_msg->packet.next_hop = -1;
@@ -106,7 +177,7 @@ void handle_kickoff_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp 
     tw_event_send(e);
 
     // Generate a new KICKOFF event to myself
-    ts = s->mean_wait_time;
+    ts = s->flow_config->flows[0].mean_wait_time;   /////// TODO: 这里需要修改成泊松分布
 
     s->stats->num_packets_gen++;
     

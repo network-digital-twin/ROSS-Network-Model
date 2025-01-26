@@ -33,6 +33,7 @@ SET(network_srcs
 		util/io.c
 		qos/REDdropper.c
 		traffic/traffic_generation.c
+		traffic/traffic_flow_config.c
 )
 
 

@@ -31,7 +31,7 @@ typedef struct topo
 
 typedef struct config
 {
-    int id;
+    int id; // switch id
     char type[50];
     port *ports;
     int num_ports;

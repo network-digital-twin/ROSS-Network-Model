@@ -2,64 +2,33 @@
 
 void read_csv(char *filename, flow_config_pe *config);
 
-/***
- * Initialise global variable g_traffic_config_pe, which holds the configuration for traffic generation
- */
-
-void init_traffic_config_pe() {
-    printf("[DEBUG] node: %ld: init_traffic_config_pe() starts\n",g_tw_mynode);
-    fflush(stdout);
-    if(g_traffic_config_file_name[0] == '\0') { // traffic configuration file is not provided
-        printf("[DEBUG] node: %ld: traffic configuration file is not provided; will generate traffic randomly later.\n",g_tw_mynode);
-        printf("[DEBUG] node: %ld: init_traffic_config_pe() ends\n",g_tw_mynode);
-        return;
-    }
+void init_traffic_config_1()
+{
     g_traffic_config_pe = (flow_config_pe *)malloc(sizeof(flow_config_pe));
     g_traffic_config_pe->num_flows = 0;
     g_traffic_config_pe->flows = NULL;
 
     // 从文件中读取配置
     read_csv(g_traffic_config_file_name, g_traffic_config_pe);
-    printf("[DEBUG] node: %ld: init_traffic_config_pe() ends\n",g_tw_mynode);
-    fflush(stdout);
 }
 
-/**
- * Free the memory allocated for g_traffic_config_pe. Memory is safely handled even if it has not been initilised.
- * Can be invoked in switch_prerun() in network_switch.c after the traffic configuration is loaded by each LP (which happens in init_traffic_config_lp() in switch_init())
- */
-void free_traffic_config_pe() {
+
+void free_traffic_config_pe_1() {
     if(g_traffic_config_pe == NULL) {
         return;
     }
-    printf("[DEBUG] node: %ld: free_traffic_config_pe() starts\n",g_tw_mynode);
-    fflush(stdout);
     if(g_traffic_config_pe->flows != NULL) {
         free(g_traffic_config_pe->flows);
     }
     free(g_traffic_config_pe);
     g_traffic_config_pe = NULL;
-    printf("[DEBUG] node: %ld: free_traffic_config_pe() ends\n",g_tw_mynode);
-    fflush(stdout);
 }
 
 
-/***
- * Initialise traffic configuration for each LP
- * This is invoked in switch_init() in network_switch.c
- */
-void init_traffic_config_lp(switch_state *s, tw_lp *lp) {
-    printf("[DEBUG] node: %ld: LP: %ld: switch: %d: init_traffic_config_lp() starts\n",g_tw_mynode, lp->gid, s->conf->id);
-    fflush(stdout);
-    if(g_traffic_config_file_name[0] == '\0') { // traffic configuration file is not provided
-        printf("[DEBUG] node: %ld: LP: %ld: switch: %d: init_traffic_config_lp() ends\n",g_tw_mynode, lp->gid, s->conf->id);
-        fflush(stdout);
-        return;
-    }
+void init_traffic_config_lp_1(switch_state *s, tw_lp *lp) {
     if(g_traffic_config_pe == NULL) {
         tw_error(TW_LOC, "Error: g_traffic_config_pe is not initialised.");
     }
-
     // Iterate through the flow configurations in g_traffic_config_pe
     // If the src_switch_id matches the current LP's switch id, add the flow to the LP's configuration
     // TODO: need to fix support for scenarios where no traffic configuration file is provided
@@ -94,7 +63,7 @@ void init_traffic_config_lp(switch_state *s, tw_lp *lp) {
                 tw_error(TW_LOC, "Traffic Generation Error: Unable to find port for next hop: node: %ld: LP: %ld: switch: %d: dest_ip: %s", g_tw_mynode, lp->gid, s->conf->id, this_flow->dest_ip);
             }
             this_flow->mean_wait_time = g_packet_size * 8 / (port->bw / 1000.0 / 1000.0 / 1000.0 * s->traffic_gen_load);
-        
+
             if(this_flow->mean_wait_time <= 0) {
                 tw_error(TW_LOC, "Traffic Generation Error: Invalid mean_wait_time: node: %ld: LP: %ld: switch: %d: dest_ip: %s: mean_wait_time: %d", g_tw_mynode, lp->gid, s->conf->id, this_flow->dest_ip, this_flow->mean_wait_time);
             }
@@ -103,11 +72,74 @@ void init_traffic_config_lp(switch_state *s, tw_lp *lp) {
             s->flow_config->num_flows++;
         }
     }
-    printf("[DEBUG] node: %ld: LP: %ld: switch: %d: init_traffic_config_lp() ends\n",g_tw_mynode, lp->gid, s->conf->id);
-    fflush(stdout);
 }
 
+void kickoff_1(switch_state *s, tw_lp *lp) {
+    printf("INFO: kickoff the network traffic simulation for lp %lu switch %d\n", lp->gid, s->conf->id);
+    fflush(stdout);
+    
+    tw_lpid self = lp->gid;
+    int ts_offset = 1; // use this offset to avoid sending all packets at the same time; in nanoseconds
+    for(int i = 0; i < s->flow_config->num_flows; i++) {
+        flow_lp *this_flow = &s->flow_config->flows[i];
+        tw_stime ts = tw_rand_exponential(lp->rng, this_flow->mean_wait_time) + ts_offset;
+        tw_event *e = tw_event_new(self, ts, lp);
+        tw_message *kickoff_msg = tw_event_data(e);
+        kickoff_msg->type = KICKOFF;
+        kickoff_msg->packet.pid = 0;
+        kickoff_msg->flow_index = i;
+        tw_event_send(e);
+        ts_offset++;
+    }
+}
 
+// Schedule an ARRIVE event and a new KICKOFF event
+void handle_kickoff_event_1(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp) {
+    tw_lpid self = lp->gid;
+    tw_stime ts_now = tw_now(lp);
+    tw_stime ts = 1;
+    int priority = tw_rand_integer(lp->rng, 0, 2);
+
+    // Generate an ARRIVE event to myself
+    tw_event *e = tw_event_new(self, ts, lp);
+    tw_message *out_msg =tw_event_data (e);
+    out_msg->packet.pid = in_msg->packet.pid;
+    out_msg->packet.send_time = ts_now + ts;
+    out_msg->packet.src = self;
+    out_msg->packet.src_switch = s->conf->id;
+    out_msg->packet.dest = -1;
+    strcpy(out_msg->packet.destIP, s->flow_config->flows[in_msg->flow_index].dest_ip); 
+    out_msg->packet.prev_hop = -1;
+    out_msg->packet.next_hop = -1;
+    out_msg->packet.type = priority;
+    out_msg->packet.size_in_bytes = g_packet_size;
+    out_msg->packet.TTL = TIME_TO_LIVE;
+    out_msg->type = ARRIVE;
+    out_msg->port_id = -1;  // this variable is of no use here, so set it to -1.
+    tw_event_send(e);
+
+    s->stats->num_packets_gen++;
+
+    // Generate a new KICKOFF event to myself
+    ts = s->flow_config->flows[in_msg->flow_index].mean_wait_time;   /////// TODO: 这里需要修改成泊松分布 ///////////////////////////////    
+    tw_event *e_kick = tw_event_new(self, ts, lp);
+    tw_message *kickoff_msg = tw_event_data(e_kick);
+    kickoff_msg->type = KICKOFF;
+    kickoff_msg->packet.pid = in_msg->packet.pid + 1;
+    tw_event_send(e_kick);
+
+#ifdef DEBUG
+    if(self==PROBE_SWITCH_ID) {
+        printf("[%llu]interval: %f\n", self, ts);
+    }
+#endif
+
+}
+
+void handle_kickoff_event_1_rc(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp) {
+    tw_rand_reverse_unif(lp->rng);
+    s->stats->num_packets_gen--;
+}
 
 /***
  * This function reads a CSV file (FILENAME) and populates CONFIG.

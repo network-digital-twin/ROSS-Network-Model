@@ -26,10 +26,6 @@ typedef struct flow_config_pe {
     struct flow_pe *flows;
 } flow_config_pe;
 
-extern void init_traffic_config_pe();
-extern void free_traffic_config_pe();
-extern char g_event_stat_flag;
-extern char * g_traffic_config_file_name;
 
 // ===================================
 // Traffic flow config stored on an LP (Logical Process)
@@ -384,19 +380,36 @@ extern void switch_event_handler(switch_state *s, tw_bf *bf, tw_message *in_msg,
 extern void switch_RC_event_handler(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp);
 extern void switch_final(switch_state *s, tw_lp *lp);
 extern void switch_commit(switch_state *s, tw_bf *bf, tw_message *m, tw_lp *lp);
-extern void kickoff(switch_state *s, tw_lp *lp);
-extern void handle_kickoff_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp);
-extern void handle_kickoff_event_rc(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp);
+
+// For traffic flow generation
+extern void init_traffic_config_pe_main();
+extern void free_traffic_config_pe_main();
+extern void init_traffic_config_lp_main(switch_state *s, tw_lp *lp);
+extern void kickoff_main(switch_state *s, tw_lp *lp);
+extern void handle_kickoff_event_main(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp);
+extern void handle_kickoff_event_main_rc(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp);
+
+extern void kickoff_0(switch_state *s, tw_lp *lp);
+extern void handle_kickoff_event_0(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp);
+extern void handle_kickoff_event_0_rc(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp);
+
+extern void init_traffic_config_1();
+extern void free_traffic_config_pe_1();
+extern void init_traffic_config_lp_1(switch_state *s, tw_lp *lp);
+extern void kickoff_1(switch_state *s, tw_lp *lp);
+extern void handle_kickoff_event_1(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp);
+extern void handle_kickoff_event_1_rc(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp);
+
+extern char g_event_stat_flag;
+extern char * g_traffic_config_file_name;
+extern char g_traffic_config_flag; // 0 for random traffic generation, 1 for traffic generation from a file
+extern flow_config_pe *g_traffic_config_pe; // store traffic configs for LPs on this PE, will be freed after the simulation is fully initialised
 
 // extern void event_trace(tw_message *m, tw_lp *lp, char *buffer, int *collect_flag);
 extern void event_trace(tw_message *m, tw_lp *lp, char *buffer, int *collect_flag);
 extern void sample_event_collect(switch_state *s, tw_bf *b, tw_lp *analysis_lp, model_sample *sample_buffer);
 extern void sample_event_collect_RC(switch_state *s, tw_bf *b, tw_lp *analysis_lp, model_sample *sample_buffer);
 extern void stats_collect(switch_state *s, tw_lp *lp, char *buffer);
-
-// For traffic flow generation by reading a config file
-
-extern void init_traffic_config_lp(switch_state *s, tw_lp *lp);
 
 
 //MAIN -----------------------------
@@ -438,5 +451,4 @@ FILE * node_out_file;
 extern int g_packet_size;  // defined in traffic_generation.c
 
 extern unsigned int g_max_num_sampled_flows;
-extern flow_config_pe *g_traffic_config_pe;
 #endif

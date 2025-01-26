@@ -85,6 +85,7 @@ double traffic_gen_load = 0.1; // 10% load of traffic for each output port bandw
 
 char g_port_stat_flag = 0;
 char g_event_stat_flag = 0;
+char g_traffic_config_flag = -1; // default -1, which is invalid
 
 unsigned int g_max_num_sampled_flows = 10;
 
@@ -279,8 +280,8 @@ int network_main(int argc, char** argv, char **env)
         node_out_file = fopen(debugfilename,"w");
     }
 
-    // pre-load traffic data config from a file
-    init_traffic_config_pe();
+    // pre-load traffic data config
+    init_traffic_config_pe_main();
 
     // ==============================
     // SIMULATION STARTS HERE

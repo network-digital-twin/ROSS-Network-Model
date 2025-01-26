@@ -32,8 +32,9 @@ SET(network_srcs
 		util/stats.c
 		util/io.c
 		qos/REDdropper.c
-		traffic/traffic_generation.c
-		traffic/traffic_flow_config.c
+		traffic/traffic.c
+		traffic/traffic_random.c
+		traffic/traffic_from_file.c
 )
 
 

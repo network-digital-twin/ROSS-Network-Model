@@ -31,7 +31,7 @@ void switch_init_config(switch_state *s, tw_lp *lp)
 
 void switch_init_traffic_config(switch_state *s, tw_lp *lp)
 {
-    init_traffic_config_lp(s, lp);
+    init_traffic_config_lp_main(s, lp);
 }
 
 void switch_init (switch_state *s, tw_lp *lp)
@@ -132,8 +132,8 @@ void switch_prerun (switch_state *s, tw_lp *lp)
     fflush(stdout);
 
     tw_lpid self = lp->gid;
-    kickoff(s, lp);
-    free_traffic_config_pe();
+    kickoff_main(s, lp);
+    free_traffic_config_pe_main();
     
     printf("[DEBUG] node: %ld: switch_prerun() done for lp %lu\n", g_tw_mynode, lp->gid);
     fflush(stdout);
@@ -611,7 +611,7 @@ void switch_event_handler(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp 
         }
         case KICKOFF:
         {
-            handle_kickoff_event(s,bf,in_msg,lp);
+            handle_kickoff_event_main(s,bf,in_msg,lp);
             break;
         }
         default :
@@ -643,7 +643,7 @@ void switch_RC_event_handler(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_
         }
         case KICKOFF:
         {
-            handle_kickoff_event_rc(s,bf,in_msg,lp);
+            handle_kickoff_event_main_rc(s,bf,in_msg,lp);
             break;
         }
         default :

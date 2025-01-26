@@ -121,7 +121,10 @@ void handle_kickoff_event_1(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_l
     s->stats->num_packets_gen++;
 
     // Generate a new KICKOFF event to myself
-    ts = s->flow_config->flows[in_msg->flow_index].mean_wait_time;   /////// TODO: 这里需要修改成泊松分布 ///////////////////////////////    
+    ts = tw_rand_exponential(lp->rng, s->flow_config->flows[in_msg->flow_index].mean_wait_time);
+    if(ts == 0) {
+        ts = 1;
+    }
     tw_event *e_kick = tw_event_new(self, ts, lp);
     tw_message *kickoff_msg = tw_event_data(e_kick);
     kickoff_msg->type = KICKOFF;
@@ -139,6 +142,7 @@ void handle_kickoff_event_1(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_l
 void handle_kickoff_event_1_rc(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *lp) {
     tw_rand_reverse_unif(lp->rng);
     s->stats->num_packets_gen--;
+    tw_rand_reverse_unif(lp->rng);
 }
 
 /***

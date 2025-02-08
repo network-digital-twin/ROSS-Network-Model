@@ -145,7 +145,12 @@ void parseRoute(config* conf, const char delimiter[]){
     strncpy(r.srcPort, srcPort, sizeof(r.srcPort));
 
     conf->num_routes += 1;
-    conf->routes = realloc(conf->routes, conf->num_routes * sizeof(route));
+    route* new_routes = realloc(conf->routes, conf->num_routes * sizeof(route));
+    if (new_routes == NULL) {
+        printf("ERROR: realloc failed in parseRoute()\n");
+        exit(-1);
+    }
+    conf->routes = new_routes;
     conf->routes[conf->num_routes-1] = r;
 }
 

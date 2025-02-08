@@ -10,3 +10,4 @@ output/*
 build/*
 data
 stats-output*
+docker/output/*

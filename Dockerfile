@@ -1,4 +1,5 @@
-FROM ross-builder:v1.1
+ARG VERSION=v1.1
+FROM ross-builder:${VERSION}
 #### This is used for building the simulation model ####
 
 ARG MODELDIR=${WORKDIR}/ROSS-Network-Model
@@ -12,7 +13,7 @@ COPY cmake/ ./cmake
 
 RUN mkdir build
 WORKDIR ${MODELDIR}/build
-RUN cmake ../ && make
+RUN cmake -DCMAKE_BUILD_TYPE=Debug ../ && make
 
 # Bind mount directory for data input
 ARG DATA=/data

@@ -298,13 +298,13 @@ void handle_arrive_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *
             s->port_stats[out_port].num_packets_sent++;
         }
 
-        free(node);
-
 #ifdef DEBUG
         if(out_msg->packet.src == PROBE_SWITCH_ID && out_msg->packet.pid == PROBE_PACKET_ID) {
             printf("schedule new ARRIVE event: from_lpid %lu, next_hop_lpid %lu\n", self, pkt->next_hop);
         }
 #endif
+
+        free(node);
 
         // If the queue is empty, then update droppers' q_time
         if(scheduler->queue_list[scheduler->last_priority].num_packets == 0) {

@@ -236,7 +236,7 @@ const route *get_next_hop(const char *dest_ip, const route *routes, int num_rout
 //         -2 if there is a matching route, but the next_hop port is not connected to any other switch
 const port *get_port_for_next_hop(config *conf, const char *dest_ip, int *ret) {
     // First check if this is the final destination, by matching `dest_ip' with the IP of each port
-    for(int i = 0; i <= conf->num_ports; i++) {
+    for(int i = 0; i < conf->num_ports; i++) {
         if (strcmp(conf->ports[i].ip, dest_ip) == 0) {
             *ret = 0;
             return NULL;

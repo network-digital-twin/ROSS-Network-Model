@@ -1,4 +1,5 @@
 FROM ubuntu:20.04
+# VERSION: v1.1
 
 ENV DEBIAN_FRONTEND=noninteractive
 # 设置为中国国内源
@@ -57,7 +58,7 @@ RUN git clone https://github.com/ROSS-org/ROSS.git
 RUN cd ROSS && git checkout a9a7f8dd5a429884ed124898a1f91e7c0e7feeca
 RUN mkdir build-ross
 WORKDIR ${WORKDIR}/build-ross
-RUN cmake -DCMAKE_INSTALL_PREFIX:path=`pwd` -DCMAKE_C_COMPILER=$(which mpicc) -DCMAKE_CXX_COMPILER=$(which mpicxx) ../ROSS && make install
+RUN cmake -DCMAKE_INSTALL_PREFIX:path=`pwd` -DCMAKE_C_COMPILER=$(which mpicc) -DCMAKE_CXX_COMPILER=$(which mpicxx) -DROSS_BUILD_MODELS=ON ../ROSS && make install
 
 
 #### ADD DEFAULT USER ####

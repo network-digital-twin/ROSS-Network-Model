@@ -8,11 +8,11 @@ fi
 
 PARTITION_PATH="${BASE_PATH}/zte_data/metis/graph_metis.txt"
 HOST_FILE="${BASE_PATH}/run/hostfiles/hostfile_local.txt"
+TRAFFIC_CONFIG_FILE="${BASE_PATH}/zte_data/traffic_flow_config/traffic_flows_config.csv"
 
 BUILD_PATH="${MODELDIR}/build"
 EXE_PATH="${MODELDIR}/build/model/network"
 OUT_PATH="${BUILD_PATH}/model/output"
-# PROFILE_PATH="${OUT_PATH}/profile"
 
 mkdir -p ${OUT_PATH}
 cd ${OUT_PATH}
@@ -29,6 +29,7 @@ mpirun --prefix /usr/local --mca btl_tcp_if_include eth0 -np $np -hostfile ${HOS
                 --partition-path=${PARTITION_PATH}.part.${np} \
                 --switch-to-lp-file=${BASE_PATH}/zte_data/lp_to_switch_mapping.txt \
                 --route-path=${BASE_PATH}/zte_data/switches_data \
+                --traffic-config-file=${TRAFFIC_CONFIG_FILE} \
                 --sync=${sync} \
                 --end=1000000 \
                 --nkp=${nkp} \

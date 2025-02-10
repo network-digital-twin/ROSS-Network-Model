@@ -60,7 +60,7 @@ int srTCM_update(srTCM *meter, const tw_message *msg, tw_stime current_time) {
     }
     else {
         printf("[EXIT] Color-aware mode is not supported yet! \n");
-        exit(-1);
+        exit(3);
     }
 
     return color;

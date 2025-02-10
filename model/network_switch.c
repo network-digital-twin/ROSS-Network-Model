@@ -189,7 +189,7 @@ void handle_arrive_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *
         return;
     } else {
         printf("ERROR: unexpected behaviour of get_port_for_next_hop()\n");
-        exit(-1);
+        exit(1);
     }
     // Else, you need to route it to another switch
     s->stats->received++;
@@ -238,7 +238,7 @@ void handle_arrive_event(switch_state *s, tw_bf *bf, tw_message *in_msg, tw_lp *
         drop = REDdropper_update(dropper, ts_now);         ///////////////////// STATE CHANGE
     } else {
         printf("ERROR: Unknown color\n");
-        exit(-1);
+        exit(2);
     }
 
     /* ------- QUEUE -------*/
@@ -700,6 +700,9 @@ void sample_event_collect(switch_state *s, tw_bf *b, tw_lp *analysis_lp, model_s
             tw_error(TW_LOC, "The flow key is invalid: %d\n", key);
         }
         flow = s->stats->flows[key];
+        if(flow == NULL) {
+            tw_error(TW_LOC, "The flow is NULL\n");
+        }
         sample_buffer->data_array[i] = *flow;  // copy to buffer
 
         //  TEST
@@ -716,7 +719,7 @@ void sample_event_collect(switch_state *s, tw_bf *b, tw_lp *analysis_lp, model_s
         flow->avg_delay = 0;
         flow->jitter = 0;
         flow->completed_avg_hops = 0;
-        flow->src_switch_id = 0;  // Not necessary
+        flow->src_switch_id = -1;  // Not necessary
         s->stats->flow_keys[i] = -1;  // reset the key
     }
     // STATE CHANGE: Reset the number of flows

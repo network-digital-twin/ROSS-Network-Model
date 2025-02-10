@@ -63,8 +63,8 @@ void switch_update_flow_stats(stats *st, tw_message *msg, tw_lp *lp) {
         st->num_flows++;
     } else if (flow->count == 0) {  // also means not recoreded yet (memory allocated but no data, because of rollback or clearning after instrumentation sampling)
         int old_id = flow->src_switch_id;
-        if(old_id !=0 /* not being the default value */ && old_id != msg->packet.src_switch) {
-            tw_error(TW_LOC, "flow src_switch_id is not consistent: %d %ld\n", old_id, msg->packet.src_switch);
+        if(old_id !=-1 /* not being the default value */ && old_id != msg->packet.src_switch) {
+            tw_error(TW_LOC, "ERROR: flow src_switch_id is not consistent: %d %ld\n", old_id, msg->packet.src_switch);
         }
         flow->src_switch_id = msg->packet.src_switch;
         st->flow_keys[st->num_flows] = src_lpid;
@@ -83,9 +83,9 @@ void switch_update_flow_stats(stats *st, tw_message *msg, tw_lp *lp) {
     flow->completed_avg_hops += (TIME_TO_LIVE - msg->packet.TTL - flow->completed_avg_hops) / flow->count;
     // flow->drop_count;
     // flow->drop_avg_hops;
-    if(flow->src_switch_id == 0) {
+    if(flow->src_switch_id == -1) {
         print_message(msg);
-        exit(-1);
+        exit(8);
     }
 
 }
@@ -113,7 +113,7 @@ void switch_update_stats(stats *st, unsigned long pid, double delay, unsigned ch
         st->records = (record *)realloc(st->records, sizeof(record) * st->records_capacity);
         if(st->records == NULL) {
             printf("Error: realloc failed in stats.c\n");
-            exit(-1);
+            exit(9);
         }
     }
     st->records[index].pid = pid;
@@ -192,7 +192,7 @@ void write_switch_stats_to_file(const switch_state *s, tw_lp *lp) {// Write the 
 
     if(fptr == NULL) {
         fclose(fptr);
-        exit(-1);
+        exit(10);
     }
 
     if(lp->gid == 0) {

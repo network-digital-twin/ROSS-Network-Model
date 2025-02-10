@@ -9,10 +9,10 @@ void print_message(const tw_message *msg) {
            "send_time %f, "
            "src_lp %lu, "
            "src_switch %lu, "
-           "dest %lu, "
+           "dest %ld, "
            "destIP %s, "
            "prev_hop %lu, "
-           "next_hop %lu, "
+           "next_hop %ld, "
            "message_type %d, "
            "packet_size %d, "
            "type %d, "
@@ -23,10 +23,10 @@ void print_message(const tw_message *msg) {
            msg->packet.send_time,
            msg->packet.src,
            msg->packet.src_switch,
-           msg->packet.dest,
+           (long) msg->packet.dest,
            msg->packet.destIP,
            msg->packet.prev_hop,
-           msg->packet.next_hop,
+           (long) msg->packet.next_hop,
            msg->type,
            msg->packet.size_in_bytes,
            msg->packet.type,

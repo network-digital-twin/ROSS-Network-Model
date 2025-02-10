@@ -49,6 +49,7 @@ void kickoff_0(switch_state * s, tw_lp * lp) {
             if(1 == ret) {
                 break;
             }
+            free(dest_ip);
             dest_ip = NULL;
         }
         if(dest_ip == NULL) {
@@ -74,7 +75,7 @@ void kickoff_0(switch_state * s, tw_lp * lp) {
         kickoff_msg->packet.pid = 0;
         tw_event_send(e);
 
-        
+        free(dest_ip);
     }
 }
 
@@ -134,6 +135,7 @@ void handle_kickoff_event_0_rc(switch_state *s, tw_bf *bf, tw_message *in_msg, t
 
 
 // Function to generate a random IP address in the given network
+// This will malloc memory, and user should free the memory after use
 char* generate_random_ip(tw_rng_stream *rng, const char* ip_net, int netmask) {
     unsigned int ip = ip_to_int(ip_net);
     unsigned int mask = ~((1 << (32 - netmask)) - 1);

@@ -21,7 +21,7 @@ sync=5
 gvtinterval=128
 
 np=2
-nkp=$((16 / np))
+nkp=$((8 / np))
 
 # real-time sync  
 mpirun --prefix /usr/local --mca btl_tcp_if_include eth0 -np $np -hostfile ${HOST_FILE} \

@@ -137,6 +137,9 @@ void init_partition(char *filename, tw_lpid total_lps) {
         }
     }
 
+    free(line);
+    line = NULL;
+
     fclose(fptr);
     printf("[DEBUG] node: %ld: init_partition() done. Loaded partitions done on node %lu\n" , g_tw_mynode, g_tw_mynode);
     for(int i = 0; i < num_local_lps; i++) {
@@ -200,6 +203,9 @@ void init_switch_to_lp(char *filename) {
         }
         assert(count == total_switches);
         fclose(fptr);
+
+        free(line);
+        line = NULL;
     }
     printf("[DEBUG] node: %ld: init_switch_to_lp() done\n", g_tw_mynode);
     fflush(stdout);

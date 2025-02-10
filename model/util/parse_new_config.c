@@ -29,7 +29,7 @@ config *parseConfigFile(char *path)
     file = fopen(path, "r");
     if (file == NULL) {
         printf("ERROR! Cannot open file %s\n", path);
-        exit(-1);
+        exit(5);
     }
 
     // Read and print each line
@@ -71,9 +71,12 @@ config *parseConfigFile(char *path)
         if (flag == 0) {
             printf("ERROR! Missing port name [%s] for routes in file %s\n", conf->routes[i].srcPort, path);
             printf("Please make sure all srcPort in the ``routes'' can be found in ``ports''\n");
-            exit(-1);
+            exit(6);
         }
     }
+
+    free(line);
+    line = NULL;
 
     return conf;
 }
@@ -148,7 +151,7 @@ void parseRoute(config* conf, const char delimiter[]){
     route* new_routes = realloc(conf->routes, conf->num_routes * sizeof(route));
     if (new_routes == NULL) {
         printf("ERROR: realloc failed in parseRoute()\n");
-        exit(-1);
+        exit(7);
     }
     conf->routes = new_routes;
     conf->routes[conf->num_routes-1] = r;
@@ -225,7 +228,9 @@ const route *get_next_hop(const char *dest_ip, const route *routes, int num_rout
     }
     // use quick sort to sort all matched_routes_idx by the size of mask
     qsort(matched_routes_idx, j, sizeof(int), compare_routes);
-    return (const route *) &routes[matched_routes_idx[0]];
+    int index = matched_routes_idx[0];
+    free(matched_routes_idx);
+    return (const route *) &routes[index];
 }
 
 // Return the specifc output port, NULL if it is myself or not found.

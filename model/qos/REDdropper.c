@@ -8,7 +8,7 @@
 void REDdropper_init(REDdropper *dropper, double minth, double maxth, double maxp, double wq, queue_t* queue) {
     if(maxp != 0) {
         printf("ERROR: maxp must be 0. Other values not supported yet\n");
-        exit(-1);
+        exit(4);
     }
     dropper->minth = minth;
     dropper->maxth = maxth;

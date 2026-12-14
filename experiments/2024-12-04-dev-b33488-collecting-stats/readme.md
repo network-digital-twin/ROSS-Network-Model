@@ -1,0 +1,4 @@
+这个文件夹主要是用来测试收集lp的数据是否功能正常
+对比lp-stats-128-64-nan.csv和log-128-64-nan.txt这两个文件，可以发现功能是正常的。
+我们可以比较csv文件里所有lp的S_NEVENT_PROCESSED和S_E_RBS来与txt log文件对比，发现是数值是可以对得上的。
+而且csv文件里这两项的和分别相减，就得到52224543，和txt文件里Net event processed的数值是一样的。

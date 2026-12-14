@@ -1,0 +1,36 @@
+******************************************************************************
+METIS 5.0 Copyright 1998-13, Regents of the University of Minnesota
+ (HEAD: , Built on: Sep  5 2024, 13:38:58)
+ size of idx_t: 32bits, real_t: 32bits, idx_t *: 64bits
+
+Graph Information -----------------------------------------------------------
+ Name: graph_metis_weights_traces_in+out.txt, #Vertices: 5097, #Edges: 5541, #Parts: 32
+
+Options ---------------------------------------------------------------------
+ ptype=kway, objtype=cut, ctype=shem, rtype=greedy, iptype=metisrb
+ dbglvl=0, ufactor=1.030, no2hop=NO, minconn=NO, contig=NO, nooutput=NO
+ seed=-1, niter=10, ncuts=1
+
+Direct k-way Partitioning ---------------------------------------------------
+ - Edgecut: 171, communication volume: 294.
+
+ - Balance:
+     constraint #0:  1.028 out of 0.099
+
+ - Most overweight partition:
+     pid: 18, actual: 1526798, desired: 1484984, ratio: 1.03.
+
+ - Subdomain connectivity: max: 11, min: 1, avg: 4.62
+
+ - There are 18 non-contiguous partitions.
+   Total components after removing the cut edges: 69,
+   max components: 5 for pid: 16.
+
+Timing Information ----------------------------------------------------------
+  I/O:          		   0.004 sec
+  Partitioning: 		   0.024 sec   (METIS time)
+  Reporting:    		   0.001 sec
+
+Memory Information ----------------------------------------------------------
+  Max memory used:		   0.515 MB
+******************************************************************************

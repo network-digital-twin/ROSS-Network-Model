@@ -20,11 +20,12 @@ cd ${OUT_PATH}
 sync=5
 gvtinterval=128
 
-np=32
+np=40
 nkp=$((1024 / np))
 
 # real-time sync  
 mpirun --prefix /usr/local --mca btl_tcp_if_include eth0 -np $np -hostfile ${HOST_FILE} \
+--oversubscribe \
                 ${BUILD_PATH}/model/network \
                 --partition-path=${PARTITION_PATH}.part.${np} \
                 --switch-to-lp-file=${BASE_PATH}/zte_data/lp_to_switch_mapping.txt \
@@ -35,7 +36,6 @@ mpirun --prefix /usr/local --mca btl_tcp_if_include eth0 -np $np -hostfile ${HOS
                 --gvt-interval=${gvtinterval} \
                 --clock-rate=2100000000 \
                 --traffic-gen-load=0.9 \
-                --event-trace=3 --model-stats=3 --vt-interval=1000 \
                 --model-home=${BASE_PATH} 2>&1 | tee ${OUT_PATH}/log-$np-$gvtinterval.txt
 
 # If the above command has any problem, please first try to remove this line: --event-trace=3 --model-stats=3 --vt-interval=1000 \

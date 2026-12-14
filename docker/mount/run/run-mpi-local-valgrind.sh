@@ -31,7 +31,6 @@ mpirun --prefix /usr/local --mca btl_tcp_if_include eth0 -np $np \
                 --partition-path=${PARTITION_PATH}.part.${np} \
                 --switch-to-lp-file=${BASE_PATH}/zte_data/lp_to_switch_mapping.txt \
                 --route-path=${BASE_PATH}/zte_data/switches_data \
-                --traffic-config-file=${TRAFFIC_CONFIG_FILE} \
                 --sync=${sync} \
                 --end=1000000 \
                 --nkp=${nkp} \

@@ -16,7 +16,7 @@ PROFILE_PATH="${OUT_PATH}/profile"
 export TAU_CALLPATH=1
 
 
-np=128
+np=64
 # real-time 
 mpirun --prefix /opt/openmpi-4.1.6 --mca btl ^openib -np $np -hostfile ${HOST_FILE} \
                 ${BUILD_PATH}/model/network \

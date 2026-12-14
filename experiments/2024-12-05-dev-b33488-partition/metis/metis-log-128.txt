@@ -1,0 +1,37 @@
+./gpmetis '/home/nan42/codes-dev/ROSS-Network-Model/experiments/2024-12-05-dev-b33488-partition/metis/graph_metis_with_weights.txt' 128
+******************************************************************************
+METIS 5.0 Copyright 1998-13, Regents of the University of Minnesota
+ (HEAD: , Built on: Sep  5 2024, 13:38:58)
+ size of idx_t: 32bits, real_t: 32bits, idx_t *: 64bits
+
+Graph Information -----------------------------------------------------------
+ Name: /home/nan42/codes-dev/ROSS-Network-Model/experiments/2024-12-05-dev-b33488-partition/metis/graph_metis_with_weights.txt, #Vertices: 5097, #Edges: 5541, #Parts: 128
+
+Options ---------------------------------------------------------------------
+ ptype=kway, objtype=cut, ctype=shem, rtype=greedy, iptype=metisrb
+ dbglvl=0, ufactor=1.030, no2hop=NO, minconn=NO, contig=NO, nooutput=NO
+ seed=-1, niter=10, ncuts=1
+
+Direct k-way Partitioning ---------------------------------------------------
+ - Edgecut: 563, communication volume: 932.
+
+ - Balance:
+     constraint #0:  1.141 out of 0.352
+
+ - Most overweight partition:
+     pid: 65, actual: 465486, desired: 408004, ratio: 1.14.
+
+ - Subdomain connectivity: max: 16, min: 1, avg: 4.05
+
+ - There are 83 non-contiguous partitions.
+   Total components after removing the cut edges: 305,
+   max components: 11 for pid: 88.
+
+Timing Information ----------------------------------------------------------
+  I/O:                             0.003 sec
+  Partitioning:                    0.046 sec   (METIS time)
+  Reporting:                       0.000 sec
+
+Memory Information ----------------------------------------------------------
+  Max memory used:                 0.620 MB
+******************************************************************************

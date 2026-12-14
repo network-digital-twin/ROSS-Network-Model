@@ -27,7 +27,7 @@ void terminal_init (terminal_state *s, tw_lp *lp)
         // tw_event *e = tw_event_new(self,tw_rand_exponential(lp->rng, MEAN_TERMINAL_WAIT),lp);
         // tw_stime ts = 1;
         // tw_stime ts = tw_rand_exponential(lp->rng, MEAN_TERMINAL_WAIT) + lookahead;
-        tw_stime ts = tw_rand_exponential(lp->rng, MEAN_TERMINAL_WAIT) + 1;
+        tw_stime ts = 1; //tw_rand_exponential(lp->rng, MEAN_TERMINAL_WAIT) + 1;
         tw_event *e = tw_event_new(self,ts,lp);
         tw_message *out_msg = tw_event_data(e);
         out_msg->packet.sender = self;
@@ -72,7 +72,7 @@ void terminal_event_handler(terminal_state *s, tw_bf *bf, tw_message *in_msg, tw
     // tw_stime ts = 1;
     // tw_stime ts = tw_rand_exponential(lp->rng, mean) + lookahead + (tw_stime)(lp->gid % (unsigned int)g_tw_ts_end);
     // tw_stime ts = tw_rand_exponential(lp->rng, MEAN_TERMINAL_WAIT) + lookahead;
-    tw_stime ts = tw_rand_exponential(lp->rng, MEAN_TERMINAL_WAIT) + 1;
+    tw_stime ts = 1;//tw_rand_exponential(lp->rng, MEAN_TERMINAL_WAIT) + 1;
     tw_event *e = tw_event_new(next_dest,ts,lp);
     tw_message *out_msg = tw_event_data(e);
     out_msg->type = ARRIVE;
